@@ -1,0 +1,534 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Boundary Point Finder | Find property corners from your deed</title><meta name="description" content="Boundary Point Finder turns the calls in a land deed or plat into GPS coordinates for every property corner, checks that the survey closes, and helps you walk to each corner. Works on your phone."><link rel="canonical" href="https://boundarycoordinates.com/"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" href="/icon-192.png"><meta name="theme-color" content="#1f6fb5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Boundary"><style>body{margin:0}[hidden]{display:none!important}</style></head><body><title>Boundary Point Finder</title>
+<meta name="claude:search" content="A working prototype of a land survey phone app. Enter deed calls as bearings and distances, a known GPS point, and it works out the latitude and longitude of every property corner, the compass heading for each line, and draws the plot. It checks GPS readings at other corners, can turn the survey to fit them, and suggests likely typos when the survey does not close. Laid out as numbered tabs on a phone-shaped screen, like a surveyor's field tool or plat calculator.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eef0,#11181c);--ink:light-dark(#13242e,#e6edf0);--soft:light-dark(#5b6b73,#9fb0b8);--phone:light-dark(#fff,#1b2428);--line:light-dark(#9aa7ad,#3d4b52);--cell:light-dark(#fff,#222d32);--tab:light-dark(#00e5ff,#00b8cc);--file:light-dark(#ffff00,#d8d800);--mag:light-dark(#ff33ff,#d42ad4);--go:#22c55e;--back:#f97316;--line-map:light-dark(#a8551b,#e08a4a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-block:20px 40px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:460px;margin:0 auto}
+.note{color:var(--soft);font-size:13px;text-align:center;margin:0 0 14px}
+.phone{background:var(--phone);border:2px solid var(--ink);border-radius:34px;padding:16px 10px 24px;min-height:640px;box-shadow:0 18px 40px -20px rgba(0,0,0,.45)}
+h1{font-size:18px;text-align:center;margin:0 0 10px;font-weight:600}
+.bar{display:flex;border:1px solid var(--ink);font-size:14px}
+.bar>*{border-right:1px solid var(--ink);padding:3px 6px;text-align:center;background:none;color:inherit;font:inherit;flex:none}
+.bar>*:last-child{border-right:0}
+.bar .f{background:var(--mag);color:#000}
+.bar .name{background:var(--file);color:#000;flex:1;border:0;border-right:1px solid var(--ink);border-radius:0;font-size:14px;padding:3px 2px;cursor:pointer}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--ink);border-top:0}
+.tabs button{border:0;border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);background:none;color:inherit;font:inherit;font-size:14px;padding:8px 2px;min-height:40px;cursor:pointer}
+.tabs button:nth-child(3n){border-right:0}
+.tabs button:nth-child(n+4){border-bottom:0}
+.tabs button b{display:none;;min-width:18px;border-radius:9px;background:var(--ink);color:var(--phone);font-size:11px;margin-right:4px;line-height:18px}
+.tabs button[aria-selected=true]{background:var(--tab);color:#000}
+.tabs button[aria-selected=true] b{background:#000;color:var(--tab)}
+.scr{padding:14px 4px 0}
+.lbl{font-size:13px;margin:8px 0 3px}
+.call{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--cell);border:1px solid var(--line);border-radius:4px;padding:4px 3px;text-align:center}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--tab);outline-offset:1px}
+.call select{width:42px}
+.call .d{width:44px}.call .m,.call .s{width:38px}
+.call .dist{width:86px;margin-left:auto}
+.u{font-size:12px;color:var(--soft)}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:5px 4px;text-align:center}
+th{font-weight:600;font-size:12px}
+.mk{display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px;align-items:start;margin-bottom:6px}
+.mk b{padding-top:6px}
+textarea{font:inherit;font-size:16px;width:100%;color:var(--ink);background:var(--cell);border:1px solid var(--line);border-radius:4px;padding:5px;resize:vertical}
+.known{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
+.known input{width:100%}
+.hd{display:grid;grid-template-columns:34px 40px minmax(0,1fr) 40px 34px minmax(0,1fr);gap:4px;align-items:center;margin-bottom:5px;font-variant-numeric:tabular-nums}
+.hd .pt{border:1px solid var(--line);text-align:center;padding:6px 0;font-size:13px}
+.hd .val{border:1px solid var(--line);text-align:right;padding:6px;font-size:15px}
+.hd button{border:0;border-radius:6px;min-height:36px;font-size:18px;color:#000;cursor:pointer;background:var(--go)}
+.hd button.off{background:var(--cell);border:1px solid var(--line);color:var(--soft)}
+.hd .ds{text-align:right;font-size:14px}
+.hdh{display:grid;grid-template-columns:34px 40px minmax(0,1fr) 40px 34px minmax(0,1fr);gap:4px;font-size:12px;color:var(--soft);margin-bottom:4px}
+.closure{margin-top:12px;font-size:13px;padding:8px;border-radius:6px;background:light-dark(#eef7f0,#16261b)}
+.closure.bad{background:light-dark(#fdeeee,#2a1515)}
+.set{display:grid;gap:12px}
+.set label{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;align-items:center;font-size:14px}
+.set small{display:block;color:var(--soft);font-size:12px}
+#map{display:block;width:100%;height:auto}
+.picked{font-size:13px;text-align:center;min-height:40px;font-variant-numeric:tabular-nums}
+.btn{font:inherit;border:1px solid var(--ink);background:var(--cell);color:var(--ink);border-radius:6px;padding:8px 12px;min-height:40px;cursor:pointer}
+.bar>*{min-height:38px;cursor:pointer}
+.eqrow{display:grid;gap:6px}.eqrow .btn{width:100%;padding-left:4px;padding-right:4px}
+.seg button{min-width:92px}
+.known input[type=number]{-moz-appearance:textfield;appearance:textfield}.known input::-webkit-outer-spin-button,.known input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.ctip{background:rgba(0,0,0,.7);color:#fff;border:0;box-shadow:none;font-weight:700;padding:1px 5px}.ctip::before{display:none}
+.checkbar{display:flex;align-items:center;gap:8px;width:100%;border:1px solid var(--ink);border-top:0;background:var(--cell);color:var(--ink);font:inherit;font-size:14px;padding:8px 10px;min-height:40px;cursor:pointer;text-align:left}
+.checkbar.on{background:var(--tab);color:#000}
+.checkbar{flex-wrap:wrap;cursor:default;padding:4px 6px 4px 10px}
+.ckopen{display:flex;align-items:center;gap:8px;flex:1 1 180px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0;min-height:36px}
+.seg{display:flex;border:1px solid var(--ink);border-radius:6px;overflow:hidden;flex:none;margin-left:auto}
+.seg button{border:0;background:var(--cell);color:var(--ink);font:inherit;font-size:13px;padding:6px 10px;min-height:34px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button.on{background:var(--ink);color:var(--phone);font-weight:600}
+.ckopen{flex-wrap:wrap;row-gap:2px}
+.ckopen span:last-child{min-width:0;overflow-wrap:anywhere}
+@media(max-width:520px){body{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px));padding-top:8px}.phone{border:0;border-radius:0;box-shadow:none;padding:4px 0 24px;min-height:0}.ckopen span:last-child{flex-basis:100%;padding-left:22px;font-size:13px;line-height:1.3}.checkbar .seg{margin:4px 0 2px;width:100%}.checkbar .seg button{flex:1}}
+.seg button:disabled{opacity:.4;cursor:default}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.3)}
+.dot.g{background:#16a34a}.dot.y{background:#eab308}.dot.r{background:#dc2626}
+.bar .side{width:68px;flex:none;background:var(--cell);color:var(--ink);font-weight:600}
+.bar .side.on{color:#000}
+.bar .name{border-left:0;font-weight:600}
+.bar button.on{background:var(--tab)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:#15803d;color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:9}
+.done{background:#15803d;color:#fff;border-radius:6px;padding:10px;font-weight:600;margin:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.btn.on{background:var(--tab);color:#000}
+.helpbox{border:2px solid var(--tab);border-radius:10px;padding:10px 12px;margin-bottom:14px;background:light-dark(#f0fbfd,#13262b)}
+/* ===== Modern look ===== */
+.phone{border-radius:28px}
+h1{font-size:20px;font-weight:700;letter-spacing:.2px;margin-bottom:12px}
+.bar{border:0;gap:8px;align-items:stretch}
+.bar>*{border:0!important;border-radius:999px!important;min-height:42px;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform .08s,box-shadow .15s}
+.bar>*:active{transform:scale(.97)}
+.bar .side{width:80px;background:var(--cell);border:1.5px solid var(--line)!important}
+.bar .name{background:linear-gradient(180deg,#fff95a,#ffe600);font-size:15px;padding:3px 10px}
+.bar button.on{background:var(--tab)}
+.tabs{border:0;gap:8px;margin-top:10px}
+.tabs button{border:1.5px solid var(--line)!important;border-radius:999px;background:var(--cell);min-height:42px;font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.1);transition:transform .08s,background .15s}
+.tabs button:active{transform:scale(.97)}
+.tabs button[aria-selected=true]{background:var(--tab);border-color:transparent!important;font-weight:700;box-shadow:0 3px 10px -2px rgba(0,180,210,.6)}
+.checkbar{border:1.5px solid var(--line);border-top:1.5px solid var(--line);border-radius:18px;margin-top:10px;padding:6px 8px 6px 14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.seg{border-radius:999px;border:1.5px solid var(--line);padding:3px;gap:3px;background:var(--cell)}
+.seg button{border-radius:999px;border:0!important;min-height:32px}
+.seg button.on{box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.btn{border-radius:999px;border:1.5px solid var(--line);box-shadow:0 1px 3px rgba(0,0,0,.1);font-weight:500;transition:transform .08s}
+.btn:active{transform:scale(.97)}
+select,input,textarea{border-radius:10px}
+.hd button{border-radius:999px}
+.hd .pt,.hd .val{border-radius:10px}
+.closure,.done{border-radius:14px}
+#toast{border-radius:999px}
+.bar .name{background:var(--cell);color:var(--ink);border:2px solid var(--ink)!important;font-weight:700}
+.bar .name.on{background:var(--tab);color:#000;border-color:transparent!important}
+.btn[data-open]{border-radius:16px}
+/* ===== Light blue tint, darker blue when chosen ===== */
+:root{--pill:light-dark(#e4f1fa,#1c3341);--pill-line:light-dark(#a8cde4,#3a6680);--pill-on:light-dark(#1f6fb5,#3a8dd4);--pill-name:light-dark(#c9e2f5,#24485f)}
+.bar .side,.tabs button,.btn,.seg{background:var(--pill);border-color:var(--pill-line)!important;color:var(--ink)}
+.seg button{background:transparent}
+.bar .name{background:var(--pill-name);border:2px solid var(--pill-on)!important;color:var(--ink)}
+.bar button.on,.bar .name.on,.tabs button[aria-selected=true],.btn.on,.seg button.on{background:var(--pill-on)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 3px 10px -2px rgba(31,111,181,.55)}
+.checkbar.on{background:var(--pill-on);color:#fff;border-color:transparent}
+.btn:disabled{opacity:.5}
+.helpbox{border:1.5px solid var(--pill-on);border-radius:18px;background:var(--pill);box-shadow:0 2px 8px -3px rgba(31,111,181,.35)}
+</style>
+
+<div class="wrap">
+<div class="phone">
+<h1>Boundary Point Finder</h1>
+<div class="bar" id="bar"><button type="button" id="shareb" class="side">Share</button><button type="button" class="name" id="plist" aria-label="Your properties"></button><button type="button" id="helpb" class="side">Help ?</button></div>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div id="checkb" class="checkbar"></div>
+<div class="scr" id="scr"></div>
+</div>
+</div>
+
+<div id="toast" role="status" hidden></div>
+<script>
+{
+const VNUM='3',VERSION='Version 3, Dec 17, 2026';
+let REDO=false,OPENREAD=false,NEEDCODE=false,FLASH='',SAMPLE=null,IMG=null,PHOTO=[];
+if(!window.claude&&location.protocol.startsWith('http'))fetch('/.netlify/functions/read-deed').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.ready)return;
+ const shrink=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85))};im.onerror=()=>no({code:'image_rejected'});im.src=u});
+ SAMPLE={json:async(prompt,o)=>{const images=await Promise.all([...o.images].map(shrink));const r=await fetch('/.netlify/functions/read-deed',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,images,code:(document.getElementById('rcode')||{}).value||''})});const j=await r.json().catch(()=>({error:'api'}));if(j.error)throw{code:j.error};return j.result}};
+ IMG={maxCount:5};NEEDCODE=!!j.needsCode;const pb=document.getElementById('photoBox');if(pb){pb.hidden=false;const rc=document.getElementById('rcwrap');if(rc)rc.hidden=!NEEDCODE;document.querySelectorAll('.stepn').forEach(x=>x.textContent='Step '+(NEEDCODE?x.dataset.n:x.dataset.n-1)+'.')}}).catch(()=>{});
+window.claude?.use?.('sample').then(async s=>{if(!s)return;SAMPLE=s;const l=await s.limits().catch(()=>null);IMG=l&&l.images||null;const pb=document.getElementById('photoBox');if(pb)pb.hidden=!IMG}).catch(()=>{});
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,4000)}
+const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const name=i=>LETTERS[Math.floor(i/26)%26]+LETTERS[i%26];
+const DEF={
+ known:{lat:37.418018,lon:-84.432310},
+ calls:[['N',55,54,14,'E',780.31],['S',34,38,9,'E',1410.02],['S',43,18,42,'W',507.05],['S',54,46,22,'W',400.21],['S',54,46,22,'W',33.00],['N',22,59,43,'W',620.36],['N',28,28,42,'W',133.78],['N',33,57,42,'W',787.17]],
+ markers:['Iron pin in center of old railroad bed.','Iron pin in center of old road.','1/2" diameter rebar with yellow cap (RLS 2778).','1/2" diameter rebar with no cap.','1/2" diameter rebar with yellow cap (RLS 2776).','Iron pin in center of old railroad bed.','Iron pin in center of old railroad bed.','Iron pin in center of old railroad bed.'],
+ notes:'Property line between AG and AH follows curve of the old railroad bed.',
+ rev:[],rot:0,dec:6,tab:0
+};
+DEF.name='Jones Property 1';DEF.orig='jones';
+const RLS='1/2" rebar with plastic cap stamped RLS #2773';
+const LAND1={name:'Original Land 1',orig:'land1',known:{lat:37.418018,lon:-84.432310},rev:[],rot:0,dec:6,tab:0,
+ calls:[['N',52,9,38,'E',1122.62],['N',55,3,27,'E',583.49],['N',7,55,41,'E',691.76],['N',20,43,12,'W',89.21],['N',7,54,56,'W',297.62],['N',25,17,53,'W',287.89],['S',82,8,31,'W',46.28],['N',30,30,3,'W',21.02],['N',84,17,40,'W',152.47],['N',88,25,8,'W',189.16],['N',56,38,50,'W',166.61],['N',51,43,51,'W',877.60],['S',47,56,4,'W',927.84],['S',57,44,32,'W',367.35],['S',24,39,23,'E',805.64],['S',17,15,42,'E',524.26],['S',23,14,51,'E',192.15],['S',30,29,50,'E',340.42],['S',39,46,44,'E',224.32],['S',39,46,44,'E',417.75]],
+ markers:['Set '+RLS+' at base of a post. Corner of old railroad bed and Sandra Robbins.','Set '+RLS+' at base of a post.',RLS+' at base of a post, in line of Katherine Frith.','Twin chestnut oak, point of ridge. Corner of Frith and Mary Opal Wright Living Trust.','Set '+RLS+' at base of a post.','24 inch white oak.',RLS+' at base of a 28 inch maple.',RLS+'.',RLS+' at base of a maple.','Twin maple at corner of Wright and William M. Richeson.','Set rebar with plastic cap RLS #2773 at base of a post.','14 inch poplar in line of Richeson.','Found iron pin and two poplars at intersection of fences.','Set '+RLS+' at base of a beech stump at creek.','Set '+RLS+' at base of a post, in line of old railroad bed.','Post.','Post.','14 inch locust.','Post.','Roadway.'],
+ notes:'Parcel No. 1, deed from Brumett to Jones, Rockcastle County. 102.91 acres by survey of C. Douglas Mullins, RLS #2773, 3/12/99. Tract No. 3, Plat Book 4 page 272. Calls AE to AT follow the old railroad bed. Known point is a placeholder until you take a GPS reading.'};
+const LAND2={name:'Original Land 2',orig:'land2',known:{lat:37.418018,lon:-84.432310},rev:[],rot:0,dec:6,tab:0,
+ calls:[['N',47,7,32,'E',434.41],['N',39,44,48,'W',1013.87],['N',39,53,0,'W',531.04],['N',35,33,47,'W',216.31],['N',27,20,13,'W',375.80],['S',7,56,22,'W',570.73],['S',30,22,45,'W',341.63]],
+ markers:['Set '+RLS+' at base of a wild cherry, east right-of-way of U.S. 150. New corner to Lonnie Brumett.','Set '+RLS+' at base of a cedar, in line of old railroad bed.','Set '+RLS+' at base of a post.','18 inch maple.','Post.','Set '+RLS+' at base of a post. Corner to Vernon Cummins.','Set '+RLS+' at base of a stump.'],
+ notes:'Parcel No. 2. NOT FINISHED: the description continues on the next page. Only the first 7 calls are in.'};
+const PLAT1={name:'Jones 2.60 Acres',orig:'plat260',known:{lat:37.418018,lon:-84.432310},rev:[],rot:0.81,dec:6,tab:0,
+ calls:[['S',47,50,57,'E',193.67],['S',39,11,35,'W',621.60],['N',9,20,25,'W',56.05],['N',43,7,40,'W',124.99],['N',24,45,19,'W',30.76],['N',39,12,8,'E',564.26]],
+ markers:['North corner on the fence line, marked with a circle on the plat. Next to Rolling Ridge Farms.','4 ft T-post on the fence.','4 ft pull post, south corner.','4 ft pull post.','4 ft pull post.','4 ft pull post, by the private driveway.'],
+ notes:'Part of Clyde B. Jones, Deed Book 183 page 246 and Deed Book 270 page 203. 2.60 acres. Surveyed 100% by RTK GPS (Spectra SP80), Kentucky State Plane Single Zone, NAD 83 (2011), so the bearings are grid north. Bearing adjustment is set to +0.81 degrees to turn grid north to true north. Neighbors: Rolling Ridge Farms (Deed Book 266) and Lonnie G. and Virginia L. Brumett (Deed Book 05 page 410). Known point is a stand-in until you enter a real GPS reading.'};
+const ORIG={jones:DEF,land1:LAND1,land2:LAND2,plat260:PLAT1};
+let DB;
+try{DB=JSON.parse(localStorage.getItem('bpf2'))}catch(e){}
+if(!DB||!DB.list){let old;try{old=JSON.parse(localStorage.getItem('bpf1'))}catch(e){}
+ const j=old&&old.calls?old:structuredClone(DEF);j.name=j.name||'Jones Property 1';j.orig='jones';
+ DB={cur:1,list:[j,structuredClone(LAND1)]}}
+DB.seeded=DB.seeded||DB.list.map(p=>p.orig).filter(Boolean);
+for(const k of ['plat260'])if(!DB.seeded.includes(k)){const n=structuredClone(ORIG[k]);n.added=n.opened=Date.now();DB.list.push(n);DB.seeded.push(k);DB.cur=DB.list.length-1}
+let S=DB.list[DB.cur]||DB.list[0];
+const save=()=>{try{localStorage.setItem('bpf2',JSON.stringify(DB))}catch(e){}};
+function fillProps(){document.getElementById('plist').textContent=(S.name||'Untitled')+' ▾'}
+let HELP=!DB.helped,TOUR=!DB.helped,VIEW=null,Q='',SORT='opened',DELA=null;
+if(!S.opened)S.opened=Date.now();
+function newProp(){S={name:'New property '+(DB.list.length+1),known:{lat:37.418018,lon:-84.432310},calls:[['N',0,0,0,'E',0],['N',0,0,0,'E',0],['N',0,0,0,'E',0]],markers:[],notes:'',rev:[],rot:0,dec:6,tab:0,added:Date.now(),opened:Date.now()};DB.list.push(S);DB.cur=DB.list.length-1}
+function openProp(i){S=DB.list[i];S.opened=Date.now();DB.cur=i;VIEW=null;DELA=null}
+function rows(){const q=Q.trim().toLowerCase();
+ const L=DB.list.map((p,i)=>({p,i})).filter(o=>!q||(o.p.name||'').toLowerCase().includes(q)||(o.p.notes||'').toLowerCase().includes(q));
+ L.sort(SORT=='name'?(a,b)=>(a.p.name||'').localeCompare(b.p.name||''):SORT=='added'?(a,b)=>(b.p.added||0)-(a.p.added||0):(a,b)=>(b.p.opened||0)-(a.p.opened||0));
+ if(!L.length)return '<p>No properties match that search.</p>';
+ return L.map(({p,i})=>`<div style="display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0"><button class="btn" data-open="${i}" style="flex:1;text-align:left;${p===S?'border-width:2px':''}"><b>${esc(p.name||'Untitled')}</b><br><span class="u">${p.calls.length} calls${p.opened?' · opened '+new Date(p.opened).toLocaleDateString():''}</span></button><button class="btn" data-ren="${i}">Rename</button><button class="btn" data-del="${i}"${DB.list.length<2?' disabled':''} style="${DELA===i?'background:#dc2626;color:#fff':''}">${DELA===i?'Tap to confirm':'Delete'}</button></div>`).join('')}
+function listView(){return `<div class="lbl" style="font-size:16px"><b>Your properties</b></div><input id="psearch" type="search" placeholder="Search by name or notes" value="${esc(Q)}" style="width:100%;text-align:left" aria-label="Search properties">
+ <div class="eqrow" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0">${[['opened','Last opened'],['name','Name A–Z'],['added','Newest added']].map(([k,l])=>`<button class="btn${SORT==k?' on':''}" data-sort="${k}">${l}</button>`).join('')}</div>
+ <div id="prows">${rows()}</div><button class="btn" id="newp" style="margin-top:10px">+ New property</button>`}
+function shareView(){return `<div class="lbl" style="font-size:16px"><b>Share or back up</b></div><p class="u">Copy a property, then paste it into an email or a text. Whoever gets it pastes it into their own Boundary Point Finder, under "Add a property someone sent you."</p>
+ <div class="eqrow" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button class="btn" id="copy1">Copy "${esc(S.name||'this property')}"</button><button class="btn" id="copyall">Copy all ${DB.list.length} properties</button></div><div id="shareOut"></div>
+ <div class="lbl" style="margin-top:18px"><b>Add a property someone sent you</b></div><textarea id="imp" rows="4" placeholder="Paste it here"></textarea><button class="btn" id="doimp" style="margin-top:6px">Add it</button>`}
+function helpView(){const st=[['Pick a property','Tap the property name at the top for your list. Search it, sort it, or add a new one.'],['Deed Calls','Type each call from the survey, or open "Read a deed" to paste the deed\'s words or use photos. '],['Check','The bar under the tabs. Green means the survey closes, yellow means close, red means it doesn\'t. Tap it to see how far off it is, likely typos with a Fix it button, and whether the calls still match the deed.'],['Markers','What was set at each corner: pins, rebar, trees.'],['Coordinates','Pick the corner you found and type its GPS reading. Every other corner fills in. Add a second corner to check it, or turn the survey to fit.'],['Headings','The compass heading and distance of every line. At the bottom, "Walk to a corner" tells you which way and how far from where you stand.'],['Settings','Name, bearing adjustment for old magnetic surveys, and today\'s compass declination.'],['Maps','The drawing of the property, or switch to Satellite to see your lines on the aerial picture (on boundarycoordinates.com). Zoom, drag, and tap a corner for its coordinates.'],['Share','Send a property to someone, or keep a backup.']];
+ const P={
+ list:['Your properties','Every property you have saved. Tap one to open it.',['Search finds a property by its name or its notes.','The three sort buttons put the list in order: the one you opened last, A to Z, or the newest you added.','Rename changes a name. Delete asks you twice before it removes anything.','+ New property starts a blank one.']],
+ share:['Share','Send a property to someone, or keep a backup of all of them.',['Copy puts the property on your clipboard as text. Paste it into a text message or an email.','Copy all copies every property at once. Save that somewhere as your backup.','To add one someone sent you, paste it in the box at the bottom and tap Add it.']],
+ check:['Check','How close the survey comes to closing, and what might be wrong if it doesn\'t.',['Green means it closes, yellow means close, red means it doesn\'t. You can set those limits in Settings.','If a call looks like a typo, a Fix it button shows the likely right number. Undo puts it back.','Original shows the deed as written. Edited shows it with your fixes.']],
+ 0:['Deed Calls','Type the bearing and distance of each line, in order, starting at the beginning point AA.',['Each line is North or South, degrees, minutes, seconds, East or West, then the distance in feet.','Add a call adds a line at the end. Remove last takes off the bottom one.','Read a deed, at the top, picks the calls out of the deed\'s words or photos for you. Check them before you tap Use these calls.','When you are done, the Check bar shows if the survey closes.']],
+ 1:['Markers','Write down what marks each corner: a pin, rebar, a tree, a fence post.',['Each box goes with one corner, AA, AB and so on.','Copy what the deed or plat says, so you know what to look for in the field.']],
+ 2:['Coordinates','Pick a corner you have found and type its GPS reading. Every other corner fills in.',['You can paste "latitude, longitude" into one box and it splits itself.','West longitudes in Kentucky are minus numbers.','Found a second corner? Type it under Check points to see if they agree, or tap Turn survey to fit.','The Copy button by each corner copies its numbers for Google Maps or a text message.']],
+ 3:['Headings','The compass heading and distance of every line.',['The green arrow shows which way you are walking. Tap the other arrow to walk the line backward. The heading swings 180°.','Walk to a corner, at the bottom: type where you are standing, pick a corner, and it tells you which way and how far.','If you use a magnetic compass, set today\'s declination in Settings first.']],
+ 4:['Settings','The name and the fine adjustments for this property.',['Bearing adjustment turns every line, for an old magnetic survey or a state plane grid. 0 means true north.','Declination is for walking with a magnetic compass. West is a minus number.','Green and yellow set how close the survey has to be for each Check color.','Distance units: feet, poles or chains, the way your deed measures. The math is the same underneath.']],
+ 5:['Maps','A picture of the property and its corners.',['Drawing shows the lines. Satellite lays them on the aerial picture, on boundarycoordinates.com.','Zoom with the buttons, the mouse wheel, or two fingers. Drag to move around.','Tap a corner to see its coordinates.']]};
+ const box=x=>`<div class="helpbox">${x}</div>`;
+ if(TOUR)return box(`<div style="font-size:18px"><b>${DB.helped?'The whole tour':'Welcome! A quick tour'}</b></div><p style="margin:4px 0 8px">${DB.helped?'How the whole program fits together, start to finish.':'This shows up the first time only. After this, the Help button explains just the page you are on.'}</p><ol style="padding-left:22px;margin:6px 0 10px">${st.map(([h,d])=>`<li style="margin-bottom:8px"><b>${h}.</b> ${d}</li>`).join('')}</ol><div class="eqrow" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button class="btn" id="gotit">${DB.helped?'Close':'Got it, let\'s start'}</button><button class="btn" id="fulltour">${DB.helped?'Back to page help':'Help for this page'}</button></div>`);
+ const [h,line,more]=P[VIEW||S.tab];
+ return box(`<div style="font-size:16px"><b>Help: ${h}</b></div><p style="margin:4px 0 8px">${line}</p><details><summary style="cursor:pointer;font-weight:600">More detail</summary><ul style="padding-left:20px;margin:6px 0 4px">${more.map(m=>`<li style="margin-bottom:5px">${m}</li>`).join('')}</ul></details><div class="eqrow" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px"><button class="btn" id="gotit">Close help</button><button class="btn" id="fulltour">See the whole tour</button></div><p class="u" style="text-align:center;margin:8px 0 0">Program version: ${VERSION}</p>`)}
+
+const TABS=['Deed Calls','Markers','Coordinates','Headings','Settings','Maps'];
+const tabsEl=document.getElementById('tabs'),scr=document.getElementById('scr');
+
+// bearing -> azimuth (0-360 from north)
+function az(c){const a=+c[1]+(+c[2])/60+(+c[3])/3600;const k=c[0]+c[4];
+ let z=k=='NE'?a:k=='SE'?180-a:k=='SW'?180+a:360-a;z+=(+S.rot||0);return((z%360)+360)%360}
+// walk the traverse on the WGS84 ellipsoid, one leg at a time
+function solve(){
+ const A=6378137,E2=0.00669437999014,R=Math.PI/180;
+ let e=0,n=0;const loc=[{e,n}];
+ S.calls.forEach(c=>{const z=az(c)*R,d=+c[5];e+=d*Math.sin(z);n+=d*Math.cos(z);loc.push({e,n})});
+ // the known corner can be any point; everything is placed relative to it
+ const k=Math.min(S.known.pt||0,S.calls.length-1),K=loc[k],la0=+S.known.lat,lo0=+S.known.lon;
+ return loc.map(q=>{const dn=(q.n-K.n)*0.3048,de=(q.e-K.e)*0.3048;
+  const s=Math.sin(la0*R+dn/2/6371000),M=A*(1-E2)/Math.pow(1-E2*s*s,1.5),N=A/Math.sqrt(1-E2*s*s);
+  return{lat:la0+dn/M/R,lon:lo0+de/(N*Math.sqrt(1-s*s))/R,e:q.e,n:q.n}})}
+const f2=x=>(+x).toFixed(2);
+const UF={ft:1,pole:16.5,chain:66},UN={ft:'ft',pole:'poles',chain:'chains'},U=()=>UF[S.unit]?S.unit:'ft',UL=()=>UN[U()],D=x=>f2((+x)/UF[U()]);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const dms=c=>`${c[0]} ${c[1]}°${String(c[2]).padStart(2,'0')}'${String(c[3]).padStart(2,'0')}" ${c[4]}`;
+
+function closure(pts){const p=pts[pts.length-1],err=Math.hypot(p.e,p.n);
+ const per=S.calls.reduce((t,c)=>t+(+c[5]),0);const ratio=err>0?Math.round(per/err):Infinity;
+ const ok=err<0.5;
+ return `<div class="closure${ok?'':' bad'}"><b>${ok?'Closes':'Does not close'}.</b> Back at AA the traverse misses by ${err.toFixed(3)} ft over ${f2(per)} ft of line${isFinite(ratio)?` (1 in ${ratio.toLocaleString()})`:''}.${ok?'':typoHtml(per)}</div>`}
+// typo finder: try one likely slip at a time and see which makes the survey close
+function misclose(calls){let e=0,n=0;calls.forEach(c=>{const z=az(c)*Math.PI/180;e+=c[5]*Math.sin(z);n+=c[5]*Math.cos(z)});return Math.hypot(e,n)}
+const swap2=x=>{const s=String(x).padStart(2,'0');return +(s[1]+s[0])};
+function distSwaps(d){const s=(+d).toFixed(2),out=[];for(let j=0;j<s.length-1;j++){if(s[j]=='.'||s[j+1]=='.'||s[j]==s[j+1])continue;out.push(+(s.slice(0,j)+s[j+1]+s[j]+s.slice(j+2)))}return out}
+let FIX=[];
+function typoHtml(per){const B=S.calls,cands=[];
+ B.forEach((c,i)=>{const tries=[[0,c[0]=='N'?'S':'N'],[4,c[4]=='E'?'W':'E']];
+  [1,2,3].forEach(k=>{const v=swap2(c[k]);if(v!=+c[k]&&(k==1?v<=90:v<60))tries.push([k,v])});
+  distSwaps(c[5]).forEach(v=>tries.push([5,v]));
+  tries.forEach(([k,v])=>{const t=B.map(x=>x.slice());t[i][k]=v;cands.push({i,k,v,err:misclose(t)})})});
+ cands.sort((a,b)=>a.err-b.err);FIX=cands.filter(c=>c.err<Math.max(0.5,per/5000)).slice(0,3);
+ if(!FIX.length)return '<br>No single typo explains it. Check the calls against the survey.';
+ const unit=['','°',"'",'"','',' '+UL()];
+ return '<br><b>Possible typo:</b>'+FIX.map((f,x)=>{const old=B[f.i][f.k],a=f.k==5?D(old):old,b=f.k==5?D(f.v):f.v;
+  return `<div style="margin-top:6px">Line ${name(f.i)} to ${name((f.i+1)%B.length)}: ${a}${unit[f.k]} should maybe be ${b}${unit[f.k]}. That closes it to ${f.err.toFixed(2)} ft. <button class="btn" style="min-height:32px;padding:4px 10px" data-fix="${x}">Fix it</button></div>`}).join('')}
+
+function render(){
+ fillProps();
+ tabsEl.innerHTML=TABS.map((t,i)=>`<button role="tab" id="tab${i}" aria-selected="${!VIEW&&!(HELP&&TOUR)&&S.tab==i}" data-t="${i}">${t}</button>`).join('');
+ updateCheck();
+ [['shareb','share'],['plist','list']].forEach(([id,v])=>{const b=document.getElementById(id);b.classList.toggle('on',VIEW==v);b.setAttribute('aria-pressed',VIEW==v)});{const h=document.getElementById('helpb');h.classList.toggle('on',HELP);h.setAttribute('aria-pressed',HELP)}
+ const hb=HELP?helpView():'';
+ if(VIEW){scr.innerHTML=hb+{list:listView,share:shareView,check:checkView}[VIEW]();return}
+ const v=[deed,markers,coords,heads,settings,map][S.tab];scr.innerHTML=hb+v();if(S.tab==5)(SAT?drawSat:drawMap)();
+}
+function parseDeed(t){
+ t=t.replace(/[º˚]/g,'°').replace(/[’′‘`]/g,"'").replace(/[”″“]/g,'"').replace(/''/g,'"').replace(/\s+/g,' ');
+ const re=/\b(north|south|n|s)\.?\s*(\d{1,2}(?:\.\d+)?)\s*(?:°|degrees?|deg\.?|-|\s)\s*(?:(\d{1,2})\s*(?:'|minutes?|min\.?|-|\s)\s*)?(?:(\d{1,2}(?:\.\d+)?)\s*(?:"|seconds?|sec\.?)?\s*)?(east|west|e|w)\b\.?[\s,;:]*(?:[a-z][a-z ]{0,40}?\s)?([\d,]*\d(?:\.\d+)?)\s*(feet|foot|ft\b\.?|'|poles?\b|rods?\b|perches\b|perch\b|p\.|chains?\b|ch\.|links?\b)(?:\s*(?:and\s*)?(\d+(?:\.\d+)?)\s*links?\b)?/gi;
+ const out=[];let m;
+ PUNIT='ft';const cnt={ft:0,pole:0,chain:0};
+ while(m=re.exec(t)){const w=m[7].toLowerCase(),u=/^(po|ro|pe|p\.)/.test(w)?'pole':/^ch/.test(w)?'chain':/^li/.test(w)?'link':'ft',n=+m[6].replace(/,/g,'');cnt[u=='link'?'chain':u]++;
+  const f=u=='pole'?n*16.5:u=='chain'?n*66+(+(m[8]||0))*0.66:u=='link'?n*0.66:n;out.push([m[1][0].toUpperCase(),+m[2],+(m[3]||0),+(m[4]||0),m[5][0].toUpperCase(),Math.round(f*100)/100])}
+ PUNIT=cnt.pole>cnt.ft&&cnt.pole>=cnt.chain?'pole':cnt.chain>cnt.ft?'chain':'ft';
+ return out}
+let PARSED=[],PUNIT='ft';
+function deed(){
+ return `<details ${OPENREAD?'open':''} style="margin-bottom:10px;border:1px solid var(--line);border-radius:6px;padding:8px"><summary style="cursor:pointer;font-weight:600">Read a deed from photos or text</summary>
+ <div id="photoBox" ${IMG?'':'hidden'} style="margin:8px 0 12px;padding:10px;background:light-dark(#f1f7fa,#17242a);border-radius:8px"><b>From photos</b>${REDO?`<p style="margin:6px 0;padding:8px;border-radius:8px;background:light-dark(#fff7d6,#2a2610)"><b>Retaking photos for "${esc(S.name||'this property')}".</b> Get closer this time: take each page in two photos, the top half and the bottom half, in good light with no shadow. The new calls will replace the old ones.</p>`:''}<p class="u" style="margin:4px 0 8px">Pages can be in any order, and a big page can take two photos. Get the page number in the picture. Close and sharp works best.</p>
+ <div id="rcwrap" ${NEEDCODE?'':'hidden'} style="margin-bottom:10px"><label for="rcode"><b>Step 1.</b> Type your reader code</label><br><input id="rcode" autocomplete="off" placeholder="the code you were given" value="${esc((()=>{try{return localStorage.getItem('bpfcode')||''}catch(e){return ''}})())}" style="width:100%;max-width:260px;text-align:left;margin-top:4px"><div class="u" id="rcnote" style="margin-top:3px">Nothing to press. Your phone remembers it after this.</div></div>
+ <div style="margin-bottom:10px"><b><span class="stepn" data-n="2">Step ${NEEDCODE?2:1}.</span></b> Take or pick the photos<br><label class="btn" for="photos" style="display:inline-flex;align-items:center;justify-content:center;margin-top:4px;cursor:pointer">Take or pick photos</label><input type="file" id="photos" accept="image/jpeg,image/png,image/webp" multiple style="position:absolute;width:1px;height:1px;opacity:0"><div class="u" id="pcount" style="margin-top:3px">No photos picked yet.</div></div>
+ <div><b><span class="stepn" data-n="3">Step ${NEEDCODE?3:2}.</span></b> Read them<br><button class="btn" id="readphotos" style="margin-top:4px">Read the photos</button></div><div id="photoOut"></div></div>
+ <b>From text</b>
+ <p class="u" style="margin:6px 0">Paste the "Beginning at… thence…" paragraphs here. The program picks out each bearing and distance in feet.</p>
+ <textarea id="deedtxt" rows="6" placeholder="Beginning at an iron pin… thence N 55° 54' 14&quot; E 780.31 feet to…"></textarea>
+ <button class="btn" id="parse" style="margin-top:6px">Find the calls</button><div id="parsed"></div></details>`+S.calls.map((c,i)=>`<div class="lbl">${i==0?'Beginning point (AA)':`Continue to point (${name(i)})`}</div>
+ <div class="call" data-i="${i}">
+  <select data-k="0" aria-label="North or south">${['N','S'].map(o=>`<option${c[0]==o?' selected':''}>${o}</option>`).join('')}</select>
+  <input class="d" data-k="1" inputmode="numeric" value="${c[1]}" aria-label="degrees"><span>°</span>
+  <input class="m" data-k="2" inputmode="numeric" value="${c[2]}" aria-label="minutes"><span>'</span>
+  <input class="s" data-k="3" inputmode="numeric" value="${c[3]}" aria-label="seconds"><span>"</span>
+  <select data-k="4" aria-label="East or west">${['E','W'].map(o=>`<option${c[4]==o?' selected':''}>${o}</option>`).join('')}</select>
+  <input class="dist" data-k="5" inputmode="decimal" value="${D(c[5])}" aria-label="distance in ${UL()}"><span class="u">${U()=='ft'?'ft':U()=='pole'?'po':'ch'}</span>
+ </div>`).join('')+`<div class="lbl">Continue to beginning point (AA)</div>
+ <div class="eqrow" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px"><button class="btn" id="add">Add a call</button><button class="btn" id="del">Remove last</button></div>`;
+}
+function baseCalls(){return S.base||(ORIG[S.orig]&&ORIG[S.orig].calls)||null}
+const TG=()=>S.tolG??0.5,TY=()=>S.tolY??3;
+function status(){const g=misclose(S.calls),b=baseCalls(),ed=!!b&&JSON.stringify(b)!==JSON.stringify(S.calls),c=g<=TG()?'g':g<=TY()?'y':'r';
+ const gt=g<1?(g*12).toFixed(2)+' in':g.toFixed(2)+' ft',tail='';
+ return{ed,hasBase:!!b,c,g,t:(c=='g'?'Closes within '+gt:c=='y'?'Off by '+gt+', close':'Off by '+gt+'. Tap to see why')+tail}}
+function acres(){const p=solve(),n=S.calls.length;let a=0;for(let i=0;i<n;i++){const u=p[i],v=p[(i+1)%n];a+=u.e*v.n-v.e*u.n}return Math.abs(a)/2/43560}
+function updateCheck(){const s=status(),b=document.getElementById('checkb');b.className='checkbar'+(VIEW=='check'?' on':'');
+ b.innerHTML=`<button type="button" class="ckopen" id="ckopen"><span class="dot ${s.c}"></span><b>Check</b><span>${s.t} · ${acres().toFixed(2)} acres</span></button>`+(s.hasBase?`<span class="seg" role="group" aria-label="Which version of the calls"><button type="button" data-ver="orig" class="${s.ed?'':'on'}" aria-pressed="${!s.ed}">Original</button><button type="button" data-ver="ed" class="${s.ed?'on':''}" aria-pressed="${s.ed}"${s.ed||S.alt?'':' disabled title="No edits yet"'}>Edited</button></span>`:'')}
+function checkView(){const s=status();
+ return `<div class="lbl" style="font-size:16px"><b>Check: ${esc(S.name||'')}</b></div>
+ <p style="display:flex;gap:8px;align-items:center;margin:6px 0"><span class="dot ${s.c}"></span>${s.c=='g'?'The survey closes within your tolerance.':s.c=='y'?'Close, but not tight. Worth checking the calls.':'The survey does not close. Something is typed wrong, or the deed has an error.'}</p>`+closure(solve())+
+ (s.c!='g'?`<div style="margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:10px"><b>What now?</b><p class="u" style="margin:4px 0 8px">Check each call against the paper. If a few numbers are off, fix them by hand. If the photo was hard to read, take new photos.</p><div class="eqrow" style="grid-template-columns:repeat(${IMG?2:1},minmax(0,1fr))"><button class="btn" data-act="fixhand">Fix the numbers by hand</button>${IMG?'<button class="btn" data-act="redo">Try again with new photos</button>':''}</div></div>`:'')+
+ `<p style="margin-top:10px"><b>Area:</b> ${acres().toFixed(2)} acres (${Math.round(acres()*43560).toLocaleString()} square feet), figured from the calls with straight lines between corners. A line that follows a creek or road bed can make the deed's acreage a little different.</p>`+
+ `<p style="margin-top:10px"><b>Deed calls:</b> ${!s.hasBase?'typed in by hand, so there is no original to compare with.':s.ed?'<span style="color:#b45309;font-weight:600">Edited</span>. They no longer match the deed as written.':'<span style="color:#15803d;font-weight:600">As written</span> in the deed.'}</p>`+fixLog()+
+ `<p class="u" style="margin-top:12px">Green: off by ${TG()} ft or less. Yellow: up to ${TY()} ft. Red: more than that. Change these on Settings.</p>`}
+function fixLog(){if(S.showFixes===false||!(S.fixes||[]).length)return '';const u=['N/S','degrees','minutes','seconds','E/W','distance'];
+ return `<div style="margin-top:10px;padding:8px;border:1px solid var(--line);border-radius:6px;font-size:13px"><b>Corrections made to the deed as written</b>${S.fixes.map((x,j)=>`<div style="margin-top:6px">${esc(x.date)}: Line ${name(x.i)} to ${name((x.i+1)%S.calls.length)}, ${u[x.k]} changed from <b>${esc(x.k==5?f2(x.was):x.was)}</b> to <b>${esc(x.k==5?f2(x.now):x.now)}</b>. The survey went from missing by ${(+x.before).toFixed(2)} ft to ${(+x.after).toFixed(2)} ft. <button class="btn" style="min-height:30px;padding:2px 8px" data-undo="${j}">Undo</button></div>`).join('')}</div>`}
+function markers(){
+ return S.calls.map((c,i)=>`<div class="mk"><b>${name(i)}</b><textarea rows="2" data-m="${i}" aria-label="Marker at ${name(i)}">${esc(S.markers[i]||'')}</textarea></div>`).join('')+
+ `<div class="lbl">Notes</div><textarea rows="3" id="notes">${esc(S.notes)}</textarea>`;
+}
+function coords(){
+ const p=solve(),d=+S.dec;
+ return `<div class="lbl" style="text-align:center"><b>Known point</b><br><span class="u">Pick the corner you found, then type its GPS reading.</span></div>
+ <div class="known"><select id="kpt" aria-label="Which corner you found">${S.calls.map((c,i)=>`<option value="${i}"${(S.known.pt||0)==i?' selected':''}>${name(i)}</option>`).join('')}</select><input id="klat" type="number" step="any" value="${S.known.lat}" aria-label="Latitude"><input id="klon" type="number" step="any" value="${S.known.lon}" aria-label="Longitude"></div>
+ <div class="known u" style="margin-top:2px"><span></span><span style="text-align:center">Latitude</span><span style="text-align:center">Longitude</span></div>
+ ${+S.rot?`<p class="u" style="text-align:center;margin:6px 0 0">Survey turned ${S.rot>0?'+':''}${S.rot}° to true north (change it on Settings).</p>`:''}
+ <div class="lbl" style="text-align:center;margin-top:14px"><b>Check points</b><br><span class="u">Found another corner? Type its GPS reading to see if it agrees.</span></div>
+ ${[0,1].map(j=>{const c=chk(j);return `<div class="known" style="margin-bottom:4px"><select data-c="${j}" data-f="pt" aria-label="Check corner ${j+1}">${S.calls.map((x,i)=>`<option value="${i}"${c.pt==i?' selected':''}>${name(i)}</option>`).join('')}</select><input data-c="${j}" data-f="lat" type="number" step="any" value="${c.lat}" placeholder="Latitude" aria-label="Check latitude"><input data-c="${j}" data-f="lon" type="number" step="any" value="${c.lon}" placeholder="Longitude" aria-label="Check longitude"></div><div id="cr${j}">${checkMsg(j,p)}</div>`}).join('')}
+ <div class="lbl" style="text-align:center;margin-top:16px"><b>Global coordinates</b></div>
+ <table><thead><tr><th>Pt</th><th>Latitude</th><th>Longitude</th><th></th></tr></thead><tbody>
+ ${S.calls.map((c,i)=>`<tr${(S.known.pt||0)==i?' style="font-weight:700;background:light-dark(#fffbe0,#2a2810)"':''}><td>${name(i)}${(S.known.pt||0)==i?'<br><span style="font-size:10px;font-weight:600">KNOWN</span>':''}</td><td>${p[i].lat.toFixed(d)}°</td><td>${p[i].lon.toFixed(d)}°</td><td style="padding:2px"><button class="btn" data-copy="${i}" style="min-height:30px;padding:2px 8px;font-size:13px" aria-label="Copy ${name(i)} latitude and longitude">Copy</button></td></tr>`).join('')}
+ </tbody></table><p class="u">Copy puts both numbers on the clipboard together. Paste them into any latitude box and both boxes fill in. Works with coordinates copied from Google Maps too.</p>`;
+}
+function chk(j){S.checks=S.checks||[];S.checks[j]=S.checks[j]||{pt:Math.min(j+1,S.calls.length-1),lat:'',lon:''};return S.checks[j]}
+function checkMsg(j,p){const c=chk(j),la=parseFloat(c.lat),lo=parseFloat(c.lon);if(isNaN(la)||isNaN(lo))return '';
+ const q=p[Math.min(c.pt,S.calls.length-1)],R=Math.PI/180,dn=(la-q.lat)*R*6367000,de=(lo-q.lon)*R*6388000*Math.cos(q.lat*R),ft=Math.hypot(dn,de)/0.3048,ok=ft<=3;
+ return `<div class="closure${ok?'':' bad'}" style="margin:0 0 8px"><b>${name(c.pt)} ${ok?'agrees':'is off'}.</b> Your GPS reading is ${ft.toFixed(1)} ft from where the deed puts ${name(c.pt)}.${j==0&&c.pt!=(S.known.pt||0)?`<br><button class="btn" style="margin-top:6px" data-turn="${j}">Turn survey to fit ${name(c.pt)}</button>`:''}</div>`}
+function heads(){
+ const n=S.calls.length;
+ return `<div class="hdh"><span>From</span><span></span><span style="text-align:center">Compass heading</span><span></span><span>To</span><span style="text-align:right">Distance</span></div>`+
+ S.calls.map((c,i)=>{const r=!!S.rev[i];let z=az(c);if(r)z=(z+180)%360;
+  const a=name(i),b=name((i+1)%n);
+  return `<div class="hd"><span class="pt">${a}</span><button data-r="${i}" data-d="0" class="${r?'off':''}" aria-label="Walk ${a} to ${b}">→</button><span class="val">${z.toFixed(2)}°</span><button data-r="${i}" data-d="1" class="${r?'':'off'}" aria-label="Walk ${b} to ${a}">←</button><span class="pt">${b}</span><span class="ds">${D(c[5])} ${UL()}</span></div>`}).join('')+
+ `<p class="u">The green arrow shows which way you're walking. Click the arrow on the right to walk the line backward, from ${name(1)} to AA. The heading swings 180°.</p>`+
+ `<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px"><div class="lbl" style="text-align:center"><b>Walk to a corner</b><br><span class="u">Stand where your GPS works, type its reading, and pick the corner you're after.</span></div>
+ <div class="known"><select data-w="pt" aria-label="Corner to walk to">${S.calls.map((c,i)=>`<option value="${i}"${wk().pt==i?' selected':''}>${name(i)}</option>`).join('')}</select><input data-w="lat" type="number" step="any" value="${wk().lat}" placeholder="Your latitude" aria-label="Your latitude"><input data-w="lon" type="number" step="any" value="${wk().lon}" placeholder="Your longitude" aria-label="Your longitude"></div>
+ <div id="wo">${walkMsg()}</div></div>`;
+}
+function wk(){S.walk=S.walk||{pt:2,lat:'',lon:''};return S.walk}
+function walkMsg(){const w=wk(),la=parseFloat(w.lat),lo=parseFloat(w.lon);if(isNaN(la)||isNaN(lo))return '';
+ const p=solve(),q=p[Math.min(w.pt,S.calls.length-1)],A=6378137,E2=0.00669437999014,R=Math.PI/180,f=(la+q.lat)/2*R,s=Math.sin(f);
+ const M=A*(1-E2)/Math.pow(1-E2*s*s,1.5),N=A/Math.sqrt(1-E2*s*s),dn=(q.lat-la)*R*M,de=(q.lon-lo)*R*N*Math.cos(f);
+ const z=((Math.atan2(de,dn)/R)+360)%360,ft=Math.hypot(dn,de)/0.3048,dc=+S.decl||0,mz=((z-dc)%360+360)%360;
+ return `<div class="closure" style="font-size:15px;text-align:center">Walk <b style="font-size:22px">${z.toFixed(1)}°</b> for <b style="font-size:22px">${ft.toFixed(1)} ft</b><br>to reach ${name(w.pt)}.${dc?`<br><span class="u">On a magnetic compass: ${mz.toFixed(1)}°</span>`:''}${ft>300?'<br><span class="u">That\'s a long walk. Try to get a reading closer in.</span>':''}</div>`}
+function settings(){
+ return `<div class="set">
+ <label>Property name<input id="sname" value="${esc(S.name||'Jones Property 1')}" style="text-align:left"></label>
+ <label><span>Bearing adjustment (°)<small>Turn every deed bearing by this much, for an old magnetic or grid north. 0 means bearings are true north.</small></span><input id="srot" inputmode="decimal" value="${S.rot}"></label>
+ <label><span>Today's compass declination (°)<small>For walking with a magnetic compass. West is a minus number. Leave 0 if your GPS shows true north.</small></span><input id="sdecl" inputmode="decimal" value="${S.decl||0}"></label>
+ <label><span>Green if it closes within (ft)<small>The Check light is green when the survey misses by this much or less.</small></span><input id="stolg" inputmode="decimal" value="${TG()}"></label>
+ <label><span>Yellow up to (ft)<small>Past this it turns red.</small></span><input id="stoly" inputmode="decimal" value="${TY()}"></label>
+ <label><span>Distance units<small>How the deed measures its lines. A pole (rod or perch) is 16.5 ft. A chain is 66 ft, or 100 links.</small></span><select id="sunit">${[['ft','Feet'],['pole','Poles, rods'],['chain','Chains']].map(([v,l])=>`<option value="${v}"${U()==v?' selected':''}>${l}</option>`).join('')}</select></label>
+ <label><span>Lat/long decimal places</span><select id="sdec">${[4,5,6,7,8].map(o=>`<option${S.dec==o?' selected':''}>${o}</option>`).join('')}</select></label>
+ <p class="u">Distances are in feet. Coordinates are worked out on the WGS84 earth model (the one GPS uses), one line at a time.</p>
+ <label><span>Show corrections on the Check page<small>Keeps a record of every Fix it, what the deed said and what it was changed to.</small></span><input type="checkbox" id="sfix" style="width:24px;height:24px;justify-self:start"${S.showFixes===false?'':' checked'}></label>
+ <p class="u" style="text-align:center;margin-top:16px">Program version: <b>${VERSION}</b></p>
+ </div>`;
+}
+let Z={};
+const gmap=q=>{const c=q.lat.toFixed(7)+','+q.lon.toFixed(7);return `https://www.google.com/maps/place/${c}/@${c},19z/data=!3m1!1e3`};
+let SAT=false,SATMAP=null;
+const IN_CLAUDE=!!window.claude;
+function leaflet(){if(window.L)return Promise.resolve();if(leaflet.p)return leaflet.p;
+ const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
+ return leaflet.p=new Promise((ok,no)=>{const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=ok;j.onerror=no;document.head.appendChild(j)})}
+function drawSat(){const box=document.getElementById('sat');if(!box)return;
+ if(SATMAP){SATMAP.remove();SATMAP=null}
+ if(IN_CLAUDE){box.innerHTML='<p style="color:#fff;padding:20px;text-align:center">Satellite pictures can\'t load inside the Claude app. Open boundarycoordinates.com to see them.</p>';return}
+ box.innerHTML='<p style="color:#fff;padding:20px;text-align:center">Loading satellite pictures…</p>';
+ leaflet().then(()=>{if(!document.body.contains(box))return;box.innerHTML='';
+  const p=solve(),n=S.calls.length,ll=p.slice(0,n).map(q=>[q.lat,q.lon]),d=+S.dec;
+  const cx=ll.reduce((a,c)=>a+c[1],0)/ll.length;const m=SATMAP=L.map(box,{zoomControl:true});
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:21,maxNativeZoom:19,attribution:'Imagery &copy; Esri, Maxar, Earthstar Geographics'}).addTo(m);
+  L.polygon(ll,{color:'#ffd400',weight:3,fillColor:'#ffd400',fillOpacity:.08}).addTo(m);
+  const end=p[n];if(Math.hypot(end.e,end.n)>0.5)L.polyline([[end.lat,end.lon],ll[0]],{color:'#ff3b3b',weight:2,dashArray:'6 5'}).addTo(m);
+  ll.forEach((c,i)=>L.circleMarker(c,{radius:6,color:'#fff',weight:2,fillColor:'#d6127e',fillOpacity:1}).bindTooltip(name(i),{permanent:true,direction:c[1]<cx?'left':'right',offset:[c[1]<cx?-8:8,0],className:'ctip'}).on('click',()=>{const q=p[i];
+   document.getElementById('picked').innerHTML=`<b>${name(i)}</b> ${q.lat.toFixed(d)}°, ${q.lon.toFixed(d)}° · <a href="${gmap(q)}" target="_blank" rel="noopener">Google Maps</a><br><span class="u">${esc(S.markers[i]||'')}</span>`}).addTo(m));
+  m.fitBounds(L.latLngBounds(ll).pad(.15))}).catch(()=>{box.innerHTML='<p style="color:#fff;padding:20px;text-align:center">Couldn\'t load the satellite map. Check your internet connection and try again.</p>'})}
+function map(){const p=solve(),k=Math.min(S.known.pt||0,S.calls.length-1);
+ const tog=`<div class="seg" role="group" aria-label="Map view" style="margin:0 auto 10px;width:max-content"><button type="button" data-mv="draw" class="${SAT?'':'on'}">Drawing</button><button type="button" data-mv="sat" class="${SAT?'on':''}">Satellite</button></div>`;
+ if(SAT)return tog+`<div id="sat" style="height:440px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#222"></div>
+ <div class="picked" id="picked">Pinch or use + and − to zoom, drag to move. Tap a corner for its coordinates.</div>`+(S.orig!=='jones'&&+S.known.lat==37.418018&&+S.known.lon==-84.43231?'<p class="u" style="text-align:center;margin:0 0 10px"><b>The known point is still a stand-in, so the lines won\'t sit on the real property until you put in a real GPS reading on Coordinates.</b></p>':'');
+ return tog+`<div class="eqrow" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px"><button class="btn" id="zout">− Zoom out</button><button class="btn" id="zfit">Whole property</button><button class="btn" id="zin">+ Zoom in</button></div>
+ <svg id="map" viewBox="0 0 400 440" role="img" aria-label="Drawing of the property lines" style="border:1px solid var(--line);border-radius:6px"></svg>
+ <div class="picked" id="picked">Click a spot to center there, then Zoom in. Or roll the mouse wheel, pinch, and drag. Tap a corner for its coordinates.</div>
+
+ ${S.orig!=='jones'&&+S.known.lat==37.418018&&+S.known.lon==-84.43231?'<p class="u" style="text-align:center;margin:0 0 10px"><b>The known point is still a stand-in, so the map won\'t sit on the real property until you put in a real GPS reading on Coordinates.</b></p>':''}`}
+function drawMap(){
+ const p=solve(),n=S.calls.length,svg=document.getElementById('map');
+ const es=p.map(q=>q.e),ns=p.map(q=>q.n),mnE=Math.min(...es),mxE=Math.max(...es),mnN=Math.min(...ns),mxN=Math.max(...ns);
+ const base=Math.min(320/(mxE-mnE||1),360/(mxN-mnN||1)),cx=(mnE+mxE)/2,cy=(mnN+mxN)/2;
+ if(Z.s!==S)Z={s:S,k:1,cx,cy};Z.base=base;
+ const sc=base*Z.k,X=q=>200+(q.e-Z.cx)*sc,Y=q=>220-(q.n-Z.cy)*sc,P=q=>X(q).toFixed(1)+','+Y(q).toFixed(1);
+ let s=`<rect width="400" height="440" fill="var(--cell)"/><polygon points="${p.slice(0,n).map(P).join(' ')}" fill="var(--line-map)" fill-opacity=".12"/><polyline points="${p.map(P).join(' ')}" fill="none" stroke="var(--line-map)" stroke-width="2.5" stroke-linejoin="round"/>`;
+ // the gap: where the last call ends versus the beginning corner
+ const end=p[n],gap=Math.hypot(end.e,end.n);
+ if(gap>0){s+=`<line x1="${X(end)}" y1="${Y(end)}" x2="${X(p[0])}" y2="${Y(p[0])}" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${X(end)}" cy="${Y(end)}" r="4" fill="#dc2626"/>`;
+  if(gap*sc>12)s+=`<text x="${(X(end)+X(p[0]))/2+8}" y="${(Y(end)+Y(p[0]))/2}" font-size="12" font-weight="700" fill="#dc2626">gap ${gap<1?(gap*12).toFixed(2)+' in':gap.toFixed(2)+' ft'}</text>`}
+ for(let i=0;i<n;i++){const a=p[i],b=p[i+1];if(Math.hypot(X(b)-X(a),Y(b)-Y(a))<40)continue;
+  s+=`<text x="${(X(a)+X(b))/2}" y="${(Y(a)+Y(b))/2}" font-size="11" fill="var(--soft)" text-anchor="middle" dy="-4">${D(S.calls[i][5])}${U()=='ft'?"'":U()=='pole'?' po':' ch'}</text>`}
+ for(let i=0;i<n;i++){const q=p[i],x=X(q),y=Y(q),dx=q.e-cx,dy=q.n-cy,L=Math.hypot(dx,dy)||1;
+  s+=`<g data-p="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="14" fill="transparent"/><circle cx="${x}" cy="${y}" r="5" fill="var(--ink)"/><text x="${x+dx/L*18}" y="${y-dy/L*18+4}" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">${name(i)}</text></g>`}
+ // scale bar
+ const raw=80/sc,m=Math.pow(10,Math.floor(Math.log10(raw))),nice=[1,2,5,10].map(v=>v*m).find(v=>v>=raw)||raw,bw=nice*sc;
+ if(Z.mark)s+=`<g pointer-events="none" stroke="#d6127e" stroke-width="2"><circle cx="200" cy="220" r="9" fill="none"/><line x1="186" y1="220" x2="214" y2="220"/><line x1="200" y1="206" x2="200" y2="234"/></g>`;
+ s+=`<g transform="translate(16,420)" pointer-events="none"><rect x="-6" y="-20" width="${bw+60}" height="28" fill="var(--cell)" opacity=".85"/><line x2="${bw}" stroke="var(--ink)" stroke-width="3"/><text x="${bw+6}" y="4" font-size="12" fill="var(--ink)">${nice<1?+(nice*12).toPrecision(3)+' in':+nice.toPrecision(3)+' ft'}</text></g>`;
+ s+=`<g transform="translate(372,40)"><path d="M0,-22 L8,6 L0,0 L-8,6Z" fill="var(--ink)"/><text y="22" font-size="12" text-anchor="middle" fill="var(--ink)">N</text></g>`;
+ svg.innerHTML=s;
+ if(!svg._wired)wireMap(svg);
+}
+// mouse wheel, drag, and two-finger pinch on the map
+let MOVED=false;
+function wireMap(svg){svg._wired=true;svg.style.touchAction='none';svg.style.cursor='grab';
+ const P=new Map();let raf=0,last=null;
+ const pt=(x,y)=>{const r=svg.getBoundingClientRect();return[(x-r.left)*400/r.width,(y-r.top)*440/r.height]};
+ const redraw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;drawMap()})};
+ const zoomAt=(sx,sy,f)=>{const sc=Z.base*Z.k,e=Z.cx+(sx-200)/sc,n=Z.cy-(sy-220)/sc;Z.k=Math.min(Math.max(Z.k*f,.25),1e6);const s2=Z.base*Z.k;Z.cx=e-(sx-200)/s2;Z.cy=n+(sy-220)/s2;redraw()};
+ svg.addEventListener('wheel',ev=>{ev.preventDefault();const[sx,sy]=pt(ev.clientX,ev.clientY);zoomAt(sx,sy,Math.exp(-ev.deltaY*0.0015))},{passive:false});
+ const state=()=>{const a=[...P.values()];if(a.length==1)return{x:a[0][0],y:a[0][1],d:0};const[p,q]=a;return{x:(p[0]+q[0])/2,y:(p[1]+q[1])/2,d:Math.hypot(p[0]-q[0],p[1]-q[1])}};
+ svg.addEventListener('pointerdown',ev=>{P.set(ev.pointerId,pt(ev.clientX,ev.clientY));last=state();if(P.size==1){MOVED=false;svg._down=last}});
+ svg.addEventListener('pointermove',ev=>{if(!P.has(ev.pointerId))return;P.set(ev.pointerId,pt(ev.clientX,ev.clientY));const s=state();
+  if(!MOVED&&svg._down&&Math.hypot(s.x-svg._down.x,s.y-svg._down.y)>5){MOVED=true;try{svg.setPointerCapture(ev.pointerId)}catch(e){}svg.style.cursor='grabbing'}
+  if(!MOVED){last=s;return}
+  const sc=Z.base*Z.k;Z.cx-=(s.x-last.x)/sc;Z.cy+=(s.y-last.y)/sc;
+  if(P.size>=2&&last.d>0&&s.d>0)zoomAt(s.x,s.y,s.d/last.d);else redraw();last=s});
+ const end=ev=>{P.delete(ev.pointerId);last=P.size?state():null;if(!P.size){svg.style.cursor='grab';setTimeout(()=>{MOVED=false},0)}};
+ svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+ // click an empty spot: the map centres there, and Zoom in/out works around it
+ svg.addEventListener('click',ev=>{if(MOVED||ev.target.closest('[data-p]'))return;const[sx,sy]=pt(ev.clientX,ev.clientY),sc=Z.base*Z.k;Z.cx+=(sx-200)/sc;Z.cy-=(sy-220)/sc;Z.mark=true;drawMap()})}
+
+const endTour=()=>{if(TOUR){TOUR=false;HELP=false;DB.helped=true;save()}};
+tabsEl.onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;endTour();S.tab=+b.dataset.t;VIEW=null;save();render()};
+document.getElementById('checkb').onclick=e=>{const v=e.target.closest('[data-ver]');
+ if(v){const base=baseCalls();if(!base)return;const ed=JSON.stringify(base)!==JSON.stringify(S.calls);
+  if(v.dataset.ver=='orig'&&ed){S.alt=S.calls.map(c=>c.slice());S.calls=base.map(c=>c.slice());save();render();toast('✓ Showing the deed as written. Your edits are kept; tap Edited to go back.')}
+  else if(v.dataset.ver=='ed'&&!ed&&S.alt){S.calls=S.alt.map(c=>c.slice());save();render();toast('✓ Showing your edited version')}
+  return}
+ if(e.target.closest('#ckopen')){VIEW=VIEW=='check'?null:'check';DELA=null;render()}};
+document.getElementById('bar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='helpb'){HELP=!HELP;if(!HELP){if(TOUR)DB.helped=true,save();TOUR=false}render();if(HELP)scrollTo({top:0});return}endTour();const v={plist:'list',shareb:'share'}[b.id];VIEW=VIEW==v?null:v;DELA=null;render()};
+const PACK=a=>'BPF1:'+JSON.stringify({props:a.map(p=>{const c=structuredClone(p);delete c.tab;return c})});
+function copyOut(txt,what){const o=document.getElementById('shareOut');const show=()=>{o.innerHTML='<p class="u">Select all of this and copy it:</p><textarea rows="4" readonly style="width:100%"></textarea>';const ta=o.querySelector('textarea');ta.value=txt;ta.select()};
+ try{navigator.clipboard.writeText(txt).then(()=>{toast('✓ Copied '+what+'. Paste it into an email or text.');o.innerHTML=''},show)}catch(e){show()}}
+// pasting "37.41, -84.43" into a latitude or longitude box fills both boxes
+scr.addEventListener('wheel',e=>{if(e.target.type=='number'&&document.activeElement===e.target)e.target.blur()},{passive:true});
+scr.addEventListener('paste',e=>{const t=e.target;if(t.tagName!='INPUT')return;const box=t.closest('.known');if(!box)return;
+ const ins=box.querySelectorAll('input');if(ins.length!=2)return;const txt=(e.clipboardData||window.clipboardData).getData('text')||'';
+ const m=txt.match(/-?\d+(?:\.\d+)?/g);if(!m||m.length<2)return;e.preventDefault();
+ ins[0].value=m[0];ins[1].value=m[1];ins.forEach(x=>x.dispatchEvent(new Event('input',{bubbles:true})));toast('✓ Pasted latitude and longitude')});
+scr.addEventListener('input',e=>{const t=e.target;
+ // if "37.41, -84.43" lands in one box (typed or pasted), split it into both
+ const bx=t.tagName=='INPUT'&&t.closest('.known');if(bx&&/\d[\s,]+-?\d/.test(t.value.trim())){const m=t.value.match(/-?\d+(?:\.\d+)?/g),ins=bx.querySelectorAll('input');
+  if(m&&m.length>=2&&ins.length==2){ins[0].value=m[0];ins[1].value=m[1];ins.forEach(x=>x.dispatchEvent(new Event('input',{bubbles:true})));toast('✓ Filled in latitude and longitude');return}}
+ if(t.id=='psearch'){Q=t.value;document.getElementById('prows').innerHTML=rows();return}
+ const row=t.closest('.call');
+ if(row){const i=+row.dataset.i,k=+t.dataset.k;S.calls[i][k]=(k==0||k==4)?t.value:k==5?(parseFloat(t.value)||0)*UF[U()]:(parseFloat(t.value)||0);save();
+  updateCheck();return}
+ if(t.dataset.w!=null&&t.tagName=='INPUT'){wk()[t.dataset.w]=t.value;document.getElementById('wo').innerHTML=walkMsg()}
+ else if(t.id=='sdecl')S.decl=parseFloat(t.value)||0;
+ else if(t.id=='stolg'||t.id=='stoly'){const v=parseFloat(t.value);if(v>=0){S[t.id=='stolg'?'tolG':'tolY']=v;updateCheck()}}
+ else if(t.dataset.c!=null&&t.tagName=='INPUT'){const j=+t.dataset.c;chk(j)[t.dataset.f]=t.value;document.getElementById('cr'+j).innerHTML=checkMsg(j,solve())}
+ else if(t.dataset.m!=null){S.markers[+t.dataset.m]=t.value}
+ else if(t.id=='notes')S.notes=t.value;
+ else if(t.id=='klat'||t.id=='klon'){const v=parseFloat(t.value);if(!isNaN(v)){S.known[t.id=='klat'?'lat':'lon']=v;
+  const p=solve(),d=+S.dec;scr.querySelectorAll('tbody tr').forEach((r,i)=>{r.cells[1].textContent=p[i].lat.toFixed(d)+'°';r.cells[2].textContent=p[i].lon.toFixed(d)+'°'});[0,1].forEach(j=>document.getElementById('cr'+j).innerHTML=checkMsg(j,p))}}
+ else if(t.id=='sname'){S.name=t.value;fillProps()}
+ else if(t.id=='srot')S.rot=parseFloat(t.value)||0;
+ save()});
+scr.addEventListener('change',e=>{if(e.target.id=='photos'){const n=e.target.files.length,c=document.getElementById('pcount');if(c)c.textContent=n?`✓ ${n} photo${n>1?'s':''} picked. Now tap Read the photos.`:'No photos picked yet.'}
+ if(e.target.id=='rcode'){try{localStorage.setItem('bpfcode',e.target.value.trim())}catch(x){}const c=document.getElementById('rcnote');if(c)c.textContent=e.target.value.trim()?'✓ Code saved.':'Nothing to press. Your phone remembers it after this.'}
+if(e.target.id=='sdec'){S.dec=+e.target.value;save()}
+ if(e.target.id=='sunit'){S.unit=e.target.value;save();toast('✓ Distances now shown in '+UL())}
+ if(e.target.id=='kpt'){S.known.pt=+e.target.value;save();render()}
+ if(e.target.id=='sfix'){S.showFixes=e.target.checked;save()}
+ if(e.target.dataset.w=='pt'){wk().pt=+e.target.value;save();document.getElementById('wo').innerHTML=walkMsg()}
+ if(e.target.dataset.c!=null&&e.target.tagName=='SELECT'){chk(+e.target.dataset.c).pt=+e.target.value;save();render()}
+ if(e.target.closest('.call')&&e.target.tagName=='SELECT')render()});
+scr.addEventListener('click',e=>{const t=e.target;
+ const fx=t.closest('[data-fix]');if(fx){const f=FIX[+fx.dataset.fix];if(f){const was=S.calls[f.i][f.k],before=misclose(S.calls);S.calls[f.i][f.k]=f.v;
+  (S.fixes=S.fixes||[]).push({i:f.i,k:f.k,was,now:f.v,before,after:misclose(S.calls),date:new Date().toLocaleDateString()});save();render();toast('✓ Fixed and written down')}return}
+ const ud=t.closest('[data-undo]');if(ud){const x=S.fixes[+ud.dataset.undo];S.calls[x.i][x.k]=x.was;S.fixes.splice(+ud.dataset.undo,1);save();render();toast('✓ Undone, back to the deed as written');return}
+ const tn=t.closest('[data-turn]');if(tn){const c=chk(+tn.dataset.turn),p=solve(),K=p[Math.min(S.known.pt||0,S.calls.length-1)],q=p[c.pt],R=Math.PI/180;
+  const dn=(parseFloat(c.lat)-S.known.lat)*R*6367000,de=(parseFloat(c.lon)-S.known.lon)*R*6388000*Math.cos(S.known.lat*R);
+  let dl=(Math.atan2(de,dn)-Math.atan2(q.e-K.e,q.n-K.n))/R;dl=((dl+540)%360)-180;
+  S.rot=Math.round(((+S.rot||0)+dl)*10000)/10000;save();render();return}
+ const r=t.closest('[data-r]');if(r){S.rev[+r.dataset.r]=r.dataset.d=='1';save();render();return}
+ if(t.id=='zin'){Z.k=Math.min(Z.k*2,1e6);drawMap();return}
+ if(t.id=='zout'){Z.k=Math.max(Z.k/2,.25);drawMap();return}
+ if(t.id=='zfit'){Z.s=null;drawMap();return}
+ if(t.id=='zgap'){const p=solve(),e=p[S.calls.length],g=Math.hypot(e.e,e.n);Z.cx=e.e/2;Z.cy=e.n/2;Z.k=g>0?Math.min(Math.max(150/(g*Z.base),1),1e6):1e4;drawMap();return}
+ const g=t.closest('[data-p]');if(g&&!MOVED){const i=+g.dataset.p,q=solve()[i],d=+S.dec;Z.cx=q.e;Z.cy=q.n;Z.mark=false;drawMap();
+  document.getElementById('picked').innerHTML=`<b>${name(i)}</b> ${q.lat.toFixed(d)}°, ${q.lon.toFixed(d)}° · <a href="${gmap(q)}" target="_blank" rel="noopener">Google Maps</a><br><span class="u">${esc(S.markers[i]||'')}</span>`;return}
+ if(t.id=='parse'){PARSED=parseDeed(document.getElementById('deedtxt').value);const o=document.getElementById('parsed');
+  o.innerHTML=PARSED.length?`<p style="margin:8px 0 4px"><b>Found ${PARSED.length} calls.</b> Check them against the deed:</p><ol style="margin:0;padding-left:22px;font-variant-numeric:tabular-nums">${PARSED.map((c,i)=>`<li>${name(i)} to ${name((i+1)%PARSED.length)}: ${dms(c)}, ${f2(c[5])} ft${PUNIT!='ft'?` (${f2(c[5]/UF[PUNIT])} ${UN[PUNIT]})`:''}</li>`).join('')}</ol><p class="u">Back at AA it misses by ${misclose(PARSED).toFixed(2)} ft.</p><button class="btn" id="usecalls">Use these calls</button>`:'<p>No calls found. Bearings should look like N 55° 54\' 14" E followed by a distance in feet.</p>';return}
+ if(t.id=='readphotos'){readPhotos();return}
+ const mv=t.closest('[data-mv]');if(mv){SAT=mv.dataset.mv=='sat';render();return}
+ const cp=t.closest('[data-copy]');if(cp){const i=+cp.dataset.copy,q=solve()[i],d=+S.dec,txt=q.lat.toFixed(d)+', '+q.lon.toFixed(d);
+  scr.querySelectorAll('[data-copy]').forEach(x=>{x.textContent='Copy';x.style.background='';x.style.color=''});cp.textContent='✓ Copied';cp.style.background='#16a34a';cp.style.color='#fff';clearTimeout(cp._t);cp._t=setTimeout(()=>{cp.textContent='Copy';cp.style.background='';cp.style.color=''},2500);
+  try{navigator.clipboard.writeText(txt).then(()=>toast('✓ Copied '+name(i)+': '+txt),()=>toast(name(i)+': '+txt+' (select and copy it by hand)'))}catch(err){toast(name(i)+': '+txt)}return}
+ const so=t.closest('[data-sort]');if(so){SORT=so.dataset.sort;render();return}
+ const op=t.closest('[data-open]');if(op){openProp(+op.dataset.open);save();render();toast('✓ Opened '+(S.name||'property'));return}
+ const rn=t.closest('[data-ren]');if(rn){openProp(+rn.dataset.ren);S.tab=4;save();render();const n=document.getElementById('sname');if(n){n.focus();n.select()}return}
+ const dl=t.closest('[data-del]');if(dl){const i=+dl.dataset.del;if(DELA!==i){DELA=i;document.getElementById('prows').innerHTML=rows();return}
+  const gone=DB.list.splice(i,1)[0];DELA=null;if(gone===S){S=DB.list[0]}DB.cur=DB.list.indexOf(S);save();render();toast('Deleted '+(gone.name||'property'));return}
+ if(t.id=='newp'){newProp();VIEW=null;save();render();toast('✓ New property added');return}
+ if(t.dataset&&t.dataset.act=='fixhand'){VIEW=null;S.tab=0;save();render();scrollTo({top:0});return}
+ if(t.dataset&&t.dataset.act=='redo'){REDO=true;OPENREAD=true;VIEW=null;S.tab=0;save();render();OPENREAD=false;const pb=document.getElementById('photoBox');if(pb)pb.scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(t.dataset&&t.dataset.repp!=null){const g=PHOTO[+t.dataset.repp];if(g){S.calls=g.calls.map(c=>c.slice());S.base=g.calls.map(c=>c.slice());S.fixes=[];S.unit=g.unit;S.markers=g.markers.length?g.markers.slice():S.markers;REDO=false;save();render();toast('✓ New calls in place')}return}
+ if(t.id=='gotit'){DB.helped=true;HELP=false;TOUR=false;save();render();return}
+ if(t.id=='fulltour'){TOUR=!TOUR;render();return}
+ if(t.id=='copy1'){copyOut(PACK([S]),'"'+(S.name||'property')+'"');return}
+ if(t.id=='copyall'){copyOut(PACK(DB.list),'all properties');return}
+ if(t.id=='doimp'){const raw=document.getElementById('imp').value,j=raw.indexOf('BPF1:');let n=0;
+  try{const d=JSON.parse(j>=0?raw.slice(j+5).trim():raw);(d.props||[]).forEach(p=>{if(p&&Array.isArray(p.calls)&&p.calls.length>=3&&p.known){p.tab=0;p.added=Date.now();p.opened=Date.now();p.name=String(p.name||'Shared property').slice(0,80);delete p.orig;DB.list.push(p);n++}})}catch(err){}
+  if(n){S=DB.list[DB.list.length-1];DB.cur=DB.list.length-1;VIEW=null;save();render();toast('✓ Added '+n+(n>1?' properties':' property'))}else toast('That doesn\'t look like a shared property. Copy the whole thing and try again.');return}
+ const ap=t.closest('[data-addp]');if(ap){const g=PHOTO[+ap.dataset.addp];if(g){S={name:g.name,known:{lat:37.418018,lon:-84.432310},calls:g.calls.map(c=>c.slice()),base:g.calls.map(c=>c.slice()),added:Date.now(),opened:Date.now(),markers:g.markers.slice(),notes:g.note,rev:[],rot:0,dec:6,tab:0,unit:g.unit};DB.list.push(S);DB.cur=DB.list.length-1;save();render();toast('✓ Added '+g.name)}return}
+ if(t.id=='usecalls'&&PARSED.length>=3){S.unit=PUNIT;S.calls=PARSED.map(c=>c.slice());S.base=PARSED.map(c=>c.slice());S.fixes=[];delete S.orig;S.rev=[];save();render();toast('✓ Calls filled in. Tap Check to see if it closes.');return}
+ if(t.id=='add'){S.calls.push(['N',0,0,0,'E',0]);save();render()}
+ if(t.id=='del'&&S.calls.length>3){S.calls.pop();save();render()}
+ if(t.id=='reset'&&ORIG[S.orig]){const n=structuredClone(ORIG[S.orig]);n.tab=4;DB.list[DB.cur]=S=n;FLASH=`✓ Done. The calls are back the way the deed prints them. The survey misses by ${misclose(S.calls).toFixed(2)} ft.`;save();render();toast('✓ Original calls put back');FLASH=''}
+});
+async function readPhotos(){const f=document.getElementById('photos').files,o=document.getElementById('photoOut');
+ if(!f.length){o.innerHTML='<p>Pick at least one photo first.</p>';return}
+ if(f.length>(IMG.maxCount||5)){o.innerHTML=`<p>Up to ${IMG.maxCount} photos at a time, please.</p>`;return}
+ const b=document.getElementById('readphotos');b.disabled=true;try{const rc=document.getElementById('rcode');if(rc)localStorage.setItem('bpfcode',rc.value.trim())}catch(e){}o.innerHTML='<p>Reading the deed… this can take a minute.</p>';
+ try{const r=await SAMPLE.json('These photos are pages of a recorded property deed. They may be out of order, and one book page may be split across two photos, or two pages may be in one photo. Put them in reading order first, using page numbers, book and page stamps, and how the sentences run on from one photo to the next. Find every metes-and-bounds description (each parcel or tract) and copy its calls exactly as printed, in order, from the beginning point back to the point of beginning. Do not correct anything, even if a call looks wrong. Bearings are like N 52° 09\'38" E. Distances may be in feet, poles, rods, perches, chains or links: give every distance in feet (a pole, rod or perch is 16.5 ft, a chain is 66 ft, a link is 0.66 ft), and set unit to the unit the deed mostly uses: ft, pole or chain. Keep each tract separate, even when one page holds the end of one tract and the start of another. The photos may show only part of a page, such as just the list of calls, without the "Beginning at" words; still read every call you can see. If a description seems to start partway through, include the calls you can read and say in its note that the beginning was not in the photos. If a description runs off the last photo, include what is visible and say so in its note. Reply with only JSON in this shape: {"parcels":[{"name":"Parcel No. 1","calls":[["N",52,9,38,"E",1122.62]],"markers":["what is at the beginning point","what is at the end of call 1"],"note":"acreage, surveyor, plat book and anything cut off","unit":"ft"}]}. markers has one entry for the beginning point and one for the end of each call except the last.',{images:f,modelTier:'complex'});
+  PHOTO=(r&&Array.isArray(r.parcels)?r.parcels:[]).map(p=>({unit:UF[p.unit]?p.unit:'ft',name:String(p.name||'Deed parcel').slice(0,60),note:String(p.note||'').slice(0,600),markers:(Array.isArray(p.markers)?p.markers:[]).map(m=>String(m).slice(0,200)),
+   calls:(Array.isArray(p.calls)?p.calls:[]).filter(c=>Array.isArray(c)&&c.length==6).map(c=>[String(c[0]).toUpperCase()[0]=='S'?'S':'N',+c[1]||0,+c[2]||0,+c[3]||0,String(c[4]).toUpperCase()[0]=='W'?'W':'E',+c[5]||0])})).filter(p=>p.calls.length>=3);
+  o.innerHTML=PHOTO.length?PHOTO.map((p,x)=>`<div style="margin-top:10px"><b>${esc(p.name)}</b>: ${p.calls.length} calls, misses by ${misclose(p.calls).toFixed(2)} ft as printed.<ol style="margin:4px 0;padding-left:22px;font-size:13px;font-variant-numeric:tabular-nums">${p.calls.map((c,i)=>`<li>${dms(c)}, ${f2(c[5])} ft${p.unit!='ft'?` (${f2(c[5]/UF[p.unit])} ${UN[p.unit]})`:''}</li>`).join('')}</ol>${p.note?`<p class="u" style="margin:2px 0">${esc(p.note)}</p>`:''}${REDO?`<button class="btn" data-repp="${x}" style="margin-bottom:6px">Use these on "${esc(S.name||'this property')}"</button><br>`:''}<button class="btn" data-addp="${x}">Add as a new property</button></div>`).join('')+'<p class="u">Check every call against the paper before you rely on it.</p>':'<p>No calls found in those photos. Try a closer, sharper photo of each page.</p>'}
+ catch(e){o.innerHTML='<p>'+({not_granted:'Reading photos needs your OK to use Claude. Reload the page to be asked again.',rate_limited:'Too many tries just now. Wait a bit and try again.',not_set_up:'The photo reader is not set up yet.',bad_code:'That reader code is not right. Check it and try again.',image_rejected:'One of those photos could not be used. Try a different photo.',invalid_json:'The deed could not be read cleanly. Try again, or use closer photos.'}[e&&e.code]||'Something went wrong reading the photos. Try again.')+'</p>'}
+ finally{b.disabled=false}}
+render();
+}
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(function(){})</script></body></html>
