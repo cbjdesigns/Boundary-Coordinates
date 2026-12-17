@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Boundary Point Finder | Find property corners from your deed</title><meta name="description" content="Boundary Point Finder turns the calls in a land deed or plat into GPS coordinates for every property corner, checks that the survey closes, and helps you walk to each corner. Works on your phone."><link rel="canonical" href="https://boundarycoordinates.com/"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" href="/icon-192.png"><meta name="theme-color" content="#1f6fb5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Boundary"><style>body{margin:0}[hidden]{display:none!important}</style></head><body><title>Boundary Point Finder</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Boundary Point Finder | Find property corners from your deed</title><meta name="description" content="Boundary Point Finder turns the calls in a land deed or plat into GPS coordinates for every property corner, checks that the survey closes, and helps you walk to each corner. Works on your phone."><link rel="canonical" href="https://boundarycoordinates.com/"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" href="/icon-192.png"><meta name="theme-color" content="#1f6fb5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Boundary"><style>body{margin:0}[hidden]{display:none!important}</style></head><body><title>Boundary Point Finder</title>
 <meta name="claude:search" content="A working prototype of a land survey phone app. Enter deed calls as bearings and distances, a known GPS point, and it works out the latitude and longitude of every property corner, the compass heading for each line, and draws the plot. It checks GPS readings at other corners, can turn the survey to fit them, and suggests likely typos when the survey does not close. Laid out as numbered tabs on a phone-shaped screen, like a surveyor's field tool or plat calculator.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -85,6 +85,7 @@ textarea{font:inherit;font-size:16px;width:100%;color:var(--ink);background:var(
 .helpbox{border:2px solid var(--tab);border-radius:10px;padding:10px 12px;margin-bottom:14px;background:light-dark(#f0fbfd,#13262b)}
 .linkb{background:none;border:0;padding:0 4px;color:var(--tab);text-decoration:underline;font:inherit;cursor:pointer}
 .coderow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px;align-items:stretch}.coderow input{min-width:0;width:100%;text-align:center;box-sizing:border-box;font-size:16px;padding-left:2px;padding-right:2px;letter-spacing:-0.2px}.coderow .btn{width:100%;min-height:42px;padding:4px}.codestat{display:flex;align-items:center;justify-content:center;border:1.5px solid var(--line);border-radius:10px;font-size:14px;color:var(--soft);text-align:center}.codestat.ok{border-color:#2e9e4f;color:#1f7a3a;font-weight:600}.xclr{margin-left:10px;width:26px;height:26px;border-radius:50%;border:1.5px solid #2e9e4f;background:#fff;color:#1f7a3a;font-size:13px;font-weight:700;line-height:1;padding:0;cursor:pointer;flex:none}.codestat.bad{border-color:#c0392b;color:#a93226;font-weight:600}
+html{touch-action:manipulation}#printArea{display:none}@media print{body *{visibility:hidden!important}#printArea,#printArea *{visibility:visible!important}#printArea{display:block!important;position:absolute;left:0;top:0;width:100%;background:#fff}@page{margin:0.6in}}
 /* ===== Modern look ===== */
 .phone{border-radius:28px}
 h1{font-size:20px;font-weight:700;letter-spacing:.2px;margin-bottom:12px}
@@ -136,7 +137,9 @@ select,input,textarea{border-radius:10px}
 <div id="toast" role="status" hidden></div>
 <script>
 {
-const VNUM='8',VERSION='Version 8, Dec 17, 2026';
+const VNUM='9',VERSION='Version 9, Dec 17, 2026';
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1&&!(e.target.closest&&e.target.closest('svg,#map,#sat')))e.preventDefault()},{passive:false});
 let PICKS=[];
 async function picHash(f){try{const d=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return f.size+'|'+f.name}}
 async function addPicks(fs){let dup=0;for(const f of fs){const h=await picHash(f);if(PICKS.some(g=>g._h==h)){dup++;continue}f._h=h;PICKS.push(f)}showPicks();if(dup)toast(dup==1?'That picture was already picked. Not counted twice.':dup+' of those pictures were already picked. Not counted twice.')}
@@ -159,19 +162,19 @@ const DEF={
  calls:[['N',55,54,14,'E',780.31],['S',34,38,9,'E',1410.02],['S',43,18,42,'W',507.05],['S',54,46,22,'W',400.21],['S',54,46,22,'W',33.00],['N',22,59,43,'W',620.36],['N',28,28,42,'W',133.78],['N',33,57,42,'W',787.17]],
  markers:['Iron pin in center of old railroad bed.','Iron pin in center of old road.','1/2" diameter rebar with yellow cap (RLS 2778).','1/2" diameter rebar with no cap.','1/2" diameter rebar with yellow cap (RLS 2776).','Iron pin in center of old railroad bed.','Iron pin in center of old railroad bed.','Iron pin in center of old railroad bed.'],
  notes:'Property line between AG and AH follows curve of the old railroad bed.',
- rev:[],rot:0,dec:6,tab:0
+ rev:[],rot:0,dec:7,tab:0
 };
 DEF.name='Jones Property 1';DEF.orig='jones';
 const RLS='1/2" rebar with plastic cap stamped RLS #2773';
-const LAND1={name:'Original Land 1',orig:'land1',known:{lat:37.418018,lon:-84.432310},rev:[],rot:0,dec:6,tab:0,
+const LAND1={name:'Original Land 1',orig:'land1',known:{lat:37.418018,lon:-84.432310},rev:[],rot:0,dec:7,tab:0,
  calls:[['N',52,9,38,'E',1122.62],['N',55,3,27,'E',583.49],['N',7,55,41,'E',691.76],['N',20,43,12,'W',89.21],['N',7,54,56,'W',297.62],['N',25,17,53,'W',287.89],['S',82,8,31,'W',46.28],['N',30,30,3,'W',21.02],['N',84,17,40,'W',152.47],['N',88,25,8,'W',189.16],['N',56,38,50,'W',166.61],['N',51,43,51,'W',877.60],['S',47,56,4,'W',927.84],['S',57,44,32,'W',367.35],['S',24,39,23,'E',805.64],['S',17,15,42,'E',524.26],['S',23,14,51,'E',192.15],['S',30,29,50,'E',340.42],['S',39,46,44,'E',224.32],['S',39,46,44,'E',417.75]],
  markers:['Set '+RLS+' at base of a post. Corner of old railroad bed and Sandra Robbins.','Set '+RLS+' at base of a post.',RLS+' at base of a post, in line of Katherine Frith.','Twin chestnut oak, point of ridge. Corner of Frith and Mary Opal Wright Living Trust.','Set '+RLS+' at base of a post.','24 inch white oak.',RLS+' at base of a 28 inch maple.',RLS+'.',RLS+' at base of a maple.','Twin maple at corner of Wright and William M. Richeson.','Set rebar with plastic cap RLS #2773 at base of a post.','14 inch poplar in line of Richeson.','Found iron pin and two poplars at intersection of fences.','Set '+RLS+' at base of a beech stump at creek.','Set '+RLS+' at base of a post, in line of old railroad bed.','Post.','Post.','14 inch locust.','Post.','Roadway.'],
  notes:'Parcel No. 1, deed from Brumett to Jones, Rockcastle County. 102.91 acres by survey of C. Douglas Mullins, RLS #2773, 3/12/99. Tract No. 3, Plat Book 4 page 272. Calls AE to AT follow the old railroad bed. Known point is a placeholder until you take a GPS reading.'};
-const LAND2={name:'Original Land 2',orig:'land2',known:{lat:37.418018,lon:-84.432310},rev:[],rot:0,dec:6,tab:0,
+const LAND2={name:'Original Land 2',orig:'land2',known:{lat:37.418018,lon:-84.432310},rev:[],rot:0,dec:7,tab:0,
  calls:[['N',47,7,32,'E',434.41],['N',39,44,48,'W',1013.87],['N',39,53,0,'W',531.04],['N',35,33,47,'W',216.31],['N',27,20,13,'W',375.80],['S',7,56,22,'W',570.73],['S',30,22,45,'W',341.63]],
  markers:['Set '+RLS+' at base of a wild cherry, east right-of-way of U.S. 150. New corner to Lonnie Brumett.','Set '+RLS+' at base of a cedar, in line of old railroad bed.','Set '+RLS+' at base of a post.','18 inch maple.','Post.','Set '+RLS+' at base of a post. Corner to Vernon Cummins.','Set '+RLS+' at base of a stump.'],
  notes:'Parcel No. 2. NOT FINISHED: the description continues on the next page. Only the first 7 calls are in.'};
-const PLAT1={name:'Jones 2.60 Acres',orig:'plat260',known:{lat:37.418018,lon:-84.432310},rev:[],rot:0.81,dec:6,tab:0,
+const PLAT1={name:'Jones 2.60 Acres',orig:'plat260',known:{lat:37.418018,lon:-84.432310},rev:[],rot:0.81,dec:7,tab:0,
  calls:[['S',47,50,57,'E',193.67],['S',39,11,35,'W',621.60],['N',9,20,25,'W',56.05],['N',43,7,40,'W',124.99],['N',24,45,19,'W',30.76],['N',39,12,8,'E',564.26]],
  markers:['North corner on the fence line, marked with a circle on the plat. Next to Rolling Ridge Farms.','4 ft T-post on the fence.','4 ft pull post, south corner.','4 ft pull post.','4 ft pull post.','4 ft pull post, by the private driveway.'],
  notes:'Part of Clyde B. Jones, Deed Book 183 page 246 and Deed Book 270 page 203. 2.60 acres. Surveyed 100% by RTK GPS (Spectra SP80), Kentucky State Plane Single Zone, NAD 83 (2011), so the bearings are grid north. Bearing adjustment is set to +0.81 degrees to turn grid north to true north. Neighbors: Rolling Ridge Farms (Deed Book 266) and Lonnie G. and Virginia L. Brumett (Deed Book 05 page 410). Known point is a stand-in until you enter a real GPS reading.'};
@@ -182,13 +185,14 @@ if(!DB||!DB.list){let old;try{old=JSON.parse(localStorage.getItem('bpf1'))}catch
  const j=old&&old.calls?old:structuredClone(DEF);j.name=j.name||'Jones Property 1';j.orig='jones';
  DB={cur:1,list:[j,structuredClone(LAND1)]}}
 DB.seeded=DB.seeded||DB.list.map(p=>p.orig).filter(Boolean);
+if(!DB.dec7){DB.list.forEach(p=>{if(p.dec==null||+p.dec==6)p.dec=7});DB.dec7=1}
 for(const k of ['plat260'])if(!DB.seeded.includes(k)){const n=structuredClone(ORIG[k]);n.added=n.opened=Date.now();DB.list.push(n);DB.seeded.push(k);DB.cur=DB.list.length-1}
 let S=DB.list[DB.cur]||DB.list[0];
 const save=()=>{try{localStorage.setItem('bpf2',JSON.stringify(DB))}catch(e){}};
 function fillProps(){document.getElementById('plist').textContent=(S.name||'Untitled')+' ▾'}
 let HELP=!DB.helped,TOUR=!DB.helped,VIEW=null,Q='',SORT='opened',DELA=null;
 if(!S.opened)S.opened=Date.now();
-function newProp(){S={name:'New property '+(DB.list.length+1),known:{lat:37.418018,lon:-84.432310},calls:[['N',0,0,0,'E',0],['N',0,0,0,'E',0],['N',0,0,0,'E',0]],markers:[],notes:'',rev:[],rot:0,dec:6,tab:0,added:Date.now(),opened:Date.now()};DB.list.push(S);DB.cur=DB.list.length-1}
+function newProp(){S={name:'New property '+(DB.list.length+1),known:{lat:37.418018,lon:-84.432310},calls:[['N',0,0,0,'E',0],['N',0,0,0,'E',0],['N',0,0,0,'E',0]],markers:[],notes:'',rev:[],rot:0,dec:7,tab:0,added:Date.now(),opened:Date.now()};DB.list.push(S);DB.cur=DB.list.length-1}
 function openProp(i){S=DB.list[i];S.opened=Date.now();DB.cur=i;VIEW=null;DELA=null}
 function rows(){const q=Q.trim().toLowerCase();
  const L=DB.list.map((p,i)=>({p,i})).filter(o=>!q||(o.p.name||'').toLowerCase().includes(q)||(o.p.notes||'').toLowerCase().includes(q));
@@ -198,7 +202,35 @@ function rows(){const q=Q.trim().toLowerCase();
 function listView(){return `<div class="lbl" style="font-size:16px"><b>Your properties</b></div><input id="psearch" type="search" placeholder="Search by name or notes" value="${esc(Q)}" style="width:100%;text-align:left" aria-label="Search properties">
  <div class="eqrow" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0">${[['opened','Last opened'],['name','Name A–Z'],['added','Newest added']].map(([k,l])=>`<button class="btn${SORT==k?' on':''}" data-sort="${k}">${l}</button>`).join('')}</div>
  <div id="prows">${rows()}</div><button class="btn" id="newp" style="margin-top:10px">+ New property</button>`}
-function shareView(){return `<div class="lbl" style="font-size:16px"><b>Share or back up</b></div><p class="u">Copy a property, then paste it into an email or a text. Whoever gets it pastes it into their own Boundary Point Finder, under "Add a property someone sent you."</p>
+function printMapSvg(){const p=solve(),n=S.calls.length,es=p.map(q=>q.e),ns=p.map(q=>q.n),mnE=Math.min(...es),mxE=Math.max(...es),mnN=Math.min(...ns),mxN=Math.max(...ns);
+ const W=640,H=640,sc=Math.min((W-120)/(mxE-mnE||1),(H-140)/(mxN-mnN||1)),cx=(mnE+mxE)/2,cy=(mnN+mxN)/2,X=q=>W/2+(q.e-cx)*sc,Y=q=>H/2-(q.n-cy)*sc;
+ let o=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:6.5in;display:block;margin:0 auto" xmlns="http://www.w3.org/2000/svg"><polygon points="${p.slice(0,n).map(q=>X(q).toFixed(1)+','+Y(q).toFixed(1)).join(' ')}" fill="#e8eef3" stroke="#000" stroke-width="2" stroke-linejoin="round"/>`;
+ for(let i=0;i<n;i++){const a=p[i],b=p[i+1],x1=X(a),y1=Y(a),x2=X(b),y2=Y(b),len=Math.hypot(x2-x1,y2-y1);if(len<70)continue;
+  let nx=-(y2-y1)/len,ny=(x2-x1)/len;const mx=(x1+x2)/2,my=(y1+y2)/2;if((mx-W/2)*nx+(my-H/2)*ny<0){nx=-nx;ny=-ny}
+  const an=nx>0.35?'start':nx<-0.35?'end':'middle';o+=`<text x="${(mx+nx*10).toFixed(1)}" y="${(my+ny*12+(ny>0?10:0)).toFixed(1)}" font-size="13" text-anchor="${an}" fill="#333">${D(S.calls[i][5])} ${UL()}</text>`}
+ for(let i=0;i<n;i++){const q=p[i],x=X(q),y=Y(q),dx=q.e-cx,dy=q.n-cy,L=Math.hypot(dx,dy)||1;o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="#000"/><text x="${(x+dx/L*20).toFixed(1)}" y="${(y-dy/L*20+5).toFixed(1)}" font-size="16" font-weight="700" text-anchor="middle">${name(i)}</text>`}
+ const raw=120/sc,m=Math.pow(10,Math.floor(Math.log10(raw))),nice=[1,2,5,10].map(v=>v*m).find(v=>v>=raw)||raw,bw=nice*sc;
+ o+=`<g transform="translate(30,${H-24})"><line x2="${bw.toFixed(1)}" stroke="#000" stroke-width="3"/><text x="${(bw+8).toFixed(1)}" y="5" font-size="13">${+nice.toPrecision(3)} ft</text></g><g transform="translate(${W-40},50)"><path d="M0,-26 L9,8 L0,1 L-9,8Z" fill="#000"/><text y="26" font-size="14" text-anchor="middle">N</text></g></svg>`;return o}
+function printTab(which){const n=S.calls.length,p=solve(),st=status(),d=+S.dec,ALL=which==='all',th='style="text-align:left;border-bottom:1.5px solid #000;padding:5px 8px"',td='style="text-align:left;border-bottom:1px solid #999;padding:5px 8px"';
+ const tbl=(h,rows)=>`<table style="width:100%;border-collapse:collapse;font-size:12pt"><thead><tr>${h.map(x=>`<th ${th}>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td ${td}>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ const TITLES=['Deed calls','Markers','Coordinates','Headings','Settings','Map'];
+ const one=T=>{let body='';
+ if(T===0)body=tbl(['Line','Bearing','Distance'],S.calls.map((c,i)=>[`${name(i)} to ${name((i+1)%n)}`,dms(c),`${D(c[5])} ${UL()}`]));
+ else if(T===1)body=tbl(['Corner','Marker'],S.calls.map((c,i)=>[name(i),esc(S.markers[i]||'')]))+(S.notes?`<h3 style="margin:16px 0 4px">Notes</h3><p style="white-space:pre-wrap;margin:0">${esc(S.notes)}</p>`:'');
+ else if(T===2)body=tbl(['Corner','Latitude','Longitude'],S.calls.map((c,i)=>[name(i)+((S.known.pt||0)==i?' (known)':''),p[i].lat.toFixed(d)+'°',p[i].lon.toFixed(d)+'°']))+(+S.rot?`<p>Survey turned ${S.rot}° to true north.</p>`:'');
+ else if(T===3)body=tbl(['From','To','Compass heading','Distance'],S.calls.map((c,i)=>{const r=!!S.rev[i];let z=az(c);if(r)z=(z+180)%360;return[r?name((i+1)%n):name(i),r?name(i):name((i+1)%n),z.toFixed(2)+'°',`${D(c[5])} ${UL()}`]}))+(+S.decl?`<p>Magnetic declination set to ${S.decl}°.</p>`:'');
+ else if(T===4)body=tbl(['Setting','Value'],[['Distance units',UL()],['Bearing adjustment',(+S.rot||0)+'°'],['Declination',(+S.decl||0)+'°'],['Lat/long decimal places',S.dec],['Green within',TG()+' ft'],['Yellow within',TY()+' ft']]);
+ else body=printMapSvg();
+ return `<h2 style="font-size:14pt;margin:14px 0 8px">${TITLES[T]}</h2>${body}`};
+ const parts=ALL?[0,1,2,3].map(one).join('')+'<div style="break-before:page"></div>'+one(5):one(+which);
+ let pa=document.getElementById('printArea');if(!pa){pa=document.createElement('div');pa.id='printArea';document.body.appendChild(pa)}
+ pa.innerHTML=`<div style="font:12pt/1.45 Georgia,serif;color:#000;text-align:left"><div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:10px"><b style="font-size:16pt">${esc(S.name||'Property')}</b><span>${new Date().toLocaleDateString()}</span></div>
+ <p style="margin:0 0 4px">${acres().toFixed(2)} acres · ${esc(st.t.replace('. Tap to see why',''))} · Known corner ${name(S.known.pt||0)} at ${(+S.known.lat).toFixed(d)}°, ${(+S.known.lon).toFixed(d)}°</p>${parts}
+ <p style="margin-top:14px;font-size:9pt;color:#444">Made with Boundary Point Finder, boundarycoordinates.com. Not a legal survey.</p></div>`;
+ setTimeout(()=>{try{window.print()}catch(e){toast('Printing is not available here.')}},50)}
+function shareView(){return `<div class="lbl" style="font-size:16px;margin-top:0"><b>Print or save as PDF</b></div><p class="u">Prints a plain paper copy of one page of "${esc(S.name||'this property')}". In the print window you can also pick "Save as PDF" to email it.</p>
+ <div class="eqrow" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:6px">${['Deed calls','Markers','Coordinates','Headings','Map','Everything'].map((l,i)=>`<button class="btn" data-print="${[0,1,2,3,5,'all'][i]}">${l}</button>`).join('')}</div>
+ <div class="lbl" style="font-size:16px;margin-top:20px"><b>Share or back up</b></div><p class="u">Copy a property, then paste it into an email or a text. Whoever gets it pastes it into their own Boundary Point Finder, under "Add a property someone sent you."</p>
  <div class="eqrow" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button class="btn" id="copy1">Copy "${esc(S.name||'this property')}"</button><button class="btn" id="copyall">Copy all ${DB.list.length} properties</button></div><div id="shareOut"></div>
  <div class="lbl" style="margin-top:18px"><b>Add a property someone sent you</b></div><textarea id="imp" rows="4" placeholder="Paste it here"></textarea><button class="btn" id="doimp" style="margin-top:6px">Add it</button>`}
 function helpView(){const st=[['Pick a property','Tap the property name at the top for your list. Search it, sort it, or add a new one.'],['Deed Calls','Type each call from the survey, or open "Read a deed" to read it from photos. '],['Check','The bar under the tabs. Green means the survey closes, yellow means close, red means it doesn\'t. Tap it to see how far off it is, likely typos with a Fix it button, and whether the calls still match the deed.'],['Markers','What was set at each corner: pins, rebar, trees.'],['Coordinates','Pick the corner you found and type its GPS reading. Every other corner fills in. Add a second corner to check it, or turn the survey to fit.'],['Headings','The compass heading and distance of every line. At the bottom, "Walk to a corner" tells you which way and how far from where you stand.'],['Settings','Name, bearing adjustment for old magnetic surveys, and today\'s compass declination.'],['Maps','The drawing of the property, or switch to Satellite to see your lines on the aerial picture (on boundarycoordinates.com). Zoom, drag, and tap a corner for its coordinates.'],['Share','Send a property to someone, or keep a backup.']];
@@ -385,11 +417,13 @@ function drawSat(){const box=document.getElementById('sat');if(!box)return;
   const end=p[n];if(Math.hypot(end.e,end.n)>0.5)L.polyline([[end.lat,end.lon],ll[0]],{color:'#ff3b3b',weight:2,dashArray:'6 5'}).addTo(m);
   ll.forEach((c,i)=>L.circleMarker(c,{radius:6,color:'#fff',weight:2,fillColor:'#d6127e',fillOpacity:1}).bindTooltip(name(i),{permanent:true,direction:c[1]<cx?'left':'right',offset:[c[1]<cx?-8:8,0],className:'ctip'}).on('click',()=>{const q=p[i];
    document.getElementById('picked').innerHTML=`<b>${name(i)}</b> ${q.lat.toFixed(d)}°, ${q.lon.toFixed(d)}° · <a href="${gmap(q)}" target="_blank" rel="noopener">Google Maps</a><br><span class="u">${esc(S.markers[i]||'')}</span>`}).addTo(m));
+  let PIN=null;m.on('contextmenu',e=>{const la=e.latlng.lat.toFixed(d),lo=e.latlng.lng.toFixed(d);if(PIN)PIN.remove();PIN=L.marker(e.latlng).addTo(m);
+   document.getElementById('picked').innerHTML=`<b>Pin</b> ${la}°, ${lo}° <button class="btn" data-pin="${la}, ${lo}" style="margin-left:6px;padding:4px 14px">Copy</button><div style="display:flex;gap:6px;align-items:center;justify-content:center;margin-top:6px">This pin is corner <select id="pincorner" style="font-size:16px">${S.calls.map((c,i)=>`<option value="${i}"${i==(S.known.pt||0)?' selected':''}>${name(i)}</option>`).join('')}</select><button class="btn" data-pinset="${la},${lo}" style="padding:4px 14px">Set</button></div>`});
   m.fitBounds(L.latLngBounds(ll).pad(.15))}).catch(()=>{box.innerHTML='<p style="color:#fff;padding:20px;text-align:center">Couldn\'t load the satellite map. Check your internet connection and try again.</p>'})}
 function map(){const p=solve(),k=Math.min(S.known.pt||0,S.calls.length-1);
  const tog=`<div class="seg" role="group" aria-label="Map view" style="margin:0 auto 10px;width:max-content"><button type="button" data-mv="draw" class="${SAT?'':'on'}">Drawing</button><button type="button" data-mv="sat" class="${SAT?'on':''}">Satellite</button></div>`;
  if(SAT)return tog+`<div id="sat" style="height:440px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#222"></div>
- <div class="picked" id="picked">Pinch or use + and − to zoom, drag to move. Tap a corner for its coordinates.</div>`+(S.orig!=='jones'&&+S.known.lat==37.418018&&+S.known.lon==-84.43231?'<p class="u" style="text-align:center;margin:0 0 10px"><b>The known point is still a stand-in, so the lines won\'t sit on the real property until you put in a real GPS reading on Coordinates.</b></p>':'');
+ <div class="picked" id="picked">Pinch or use + and − to zoom, drag to move. Tap a corner for its coordinates. Press and hold any spot to drop a pin and see its latitude and longitude.</div>`+(S.orig!=='jones'&&+S.known.lat==37.418018&&+S.known.lon==-84.43231?'<p class="u" style="text-align:center;margin:0 0 10px"><b>The known point is still a stand-in, so the lines won\'t sit on the real property until you put in a real GPS reading on Coordinates.</b></p>':'');
  return tog+`<div class="eqrow" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px"><button class="btn" id="zout">− Zoom out</button><button class="btn" id="zfit">Whole property</button><button class="btn" id="zin">+ Zoom in</button></div>
  <svg id="map" viewBox="0 0 400 440" role="img" aria-label="Drawing of the property lines" style="border:1px solid var(--line);border-radius:6px"></svg>
  <div class="picked" id="picked">Click a spot to center there, then Zoom in. Or roll the mouse wheel, pinch, and drag. Tap a corner for its coordinates.</div>
@@ -515,6 +549,9 @@ scr.addEventListener('click',e=>{const t=e.target;
   const gone=DB.list.splice(i,1)[0];DELA=null;if(gone===S){S=DB.list[0]}DB.cur=DB.list.indexOf(S);save();render();toast('Deleted '+(gone.name||'property'));return}
  if(t.id=='newp'){newProp();VIEW=null;save();render();toast('✓ New property added');return}
  if(t.dataset&&t.dataset.act=='savecode'){saveCode();return}
+ if(t.dataset&&t.dataset.pin){const v=t.dataset.pin;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('Copied '+v),()=>toast(v+' (select and copy it)'));return}
+ if(t.dataset&&t.dataset.pinset){const [la,lo]=t.dataset.pinset.split(',').map(Number),i=+document.getElementById('pincorner').value,old=`${(+S.known.lat).toFixed(+S.dec)}, ${(+S.known.lon).toFixed(+S.dec)}`;S.known={pt:i,lat:la,lon:lo};save();render();toast(name(i)+' is now the known corner, at '+la+', '+lo+'. The old known point was '+old+'.');return}
+ if(t.dataset&&t.dataset.print!=null){printTab(t.dataset.print);return}
  if(t.dataset&&t.dataset.act=='clearpics'){PICKS=[];showPicks();return}
  if(t.dataset&&t.dataset.act=='fixhand'){VIEW=null;S.tab=0;save();render();scrollTo({top:0});return}
  if(t.dataset&&t.dataset.act=='redo'){REDO=true;OPENREAD=true;VIEW=null;S.tab=0;save();render();OPENREAD=false;const pb=document.getElementById('photoBox');if(pb)pb.scrollIntoView({behavior:'smooth',block:'start'});return}
@@ -526,7 +563,7 @@ scr.addEventListener('click',e=>{const t=e.target;
  if(t.id=='doimp'){const raw=document.getElementById('imp').value,j=raw.indexOf('BPF1:');let n=0;
   try{const d=JSON.parse(j>=0?raw.slice(j+5).trim():raw);(d.props||[]).forEach(p=>{if(p&&Array.isArray(p.calls)&&p.calls.length>=3&&p.known){p.tab=0;p.added=Date.now();p.opened=Date.now();p.name=String(p.name||'Shared property').slice(0,80);delete p.orig;DB.list.push(p);n++}})}catch(err){}
   if(n){S=DB.list[DB.list.length-1];DB.cur=DB.list.length-1;VIEW=null;save();render();toast('✓ Added '+n+(n>1?' properties':' property'))}else toast('That doesn\'t look like a shared property. Copy the whole thing and try again.');return}
- const ap=t.closest('[data-addp]');if(ap){const g=PHOTO[+ap.dataset.addp];if(g){S={name:g.name,known:{lat:37.418018,lon:-84.432310},calls:g.calls.map(c=>c.slice()),base:g.calls.map(c=>c.slice()),added:Date.now(),opened:Date.now(),markers:g.markers.slice(),notes:g.note,rev:[],rot:0,dec:6,tab:0,unit:g.unit};DB.list.push(S);DB.cur=DB.list.length-1;save();render();toast('✓ Added '+g.name)}return}
+ const ap=t.closest('[data-addp]');if(ap){const g=PHOTO[+ap.dataset.addp];if(g){S={name:g.name,known:{lat:37.418018,lon:-84.432310},calls:g.calls.map(c=>c.slice()),base:g.calls.map(c=>c.slice()),added:Date.now(),opened:Date.now(),markers:g.markers.slice(),notes:g.note,rev:[],rot:0,dec:7,tab:0,unit:g.unit};DB.list.push(S);DB.cur=DB.list.length-1;save();render();toast('✓ Added '+g.name)}return}
  if(t.id=='usecalls'&&PARSED.length>=3){S.unit=PUNIT;S.calls=PARSED.map(c=>c.slice());S.base=PARSED.map(c=>c.slice());S.fixes=[];delete S.orig;S.rev=[];save();render();toast('✓ Calls filled in. Tap Check to see if it closes.');return}
  if(t.id=='add'){S.calls.push(['N',0,0,0,'E',0]);save();render()}
  if(t.id=='del'&&S.calls.length>3){S.calls.pop();save();render()}
