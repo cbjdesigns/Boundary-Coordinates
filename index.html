@@ -86,6 +86,12 @@ textarea{font:inherit;font-size:16px;width:100%;color:var(--ink);background:var(
 .linkb{background:none;border:0;padding:0 4px;color:var(--tab);text-decoration:underline;font:inherit;cursor:pointer}
 .coderow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px;align-items:stretch}.coderow input{min-width:0;width:100%;text-align:center;box-sizing:border-box;font-size:16px;padding-left:2px;padding-right:2px;letter-spacing:-0.2px}.coderow .btn{width:100%;min-height:42px;padding:4px}.codestat{display:flex;align-items:center;justify-content:center;border:1.5px solid var(--line);border-radius:10px;font-size:14px;color:var(--soft);text-align:center}.codestat.ok{border-color:#2e9e4f;color:#1f7a3a;font-weight:600}.xclr{margin-left:10px;width:26px;height:26px;border-radius:50%;border:1.5px solid #2e9e4f;background:#fff;color:#1f7a3a;font-size:13px;font-weight:700;line-height:1;padding:0;cursor:pointer;flex:none}.codestat.bad{border-color:#c0392b;color:#a93226;font-weight:600}
 html{touch-action:manipulation}#printArea{display:none}@media print{body *{visibility:hidden!important}#printArea,#printArea *{visibility:visible!important}#printArea{display:block!important;position:absolute;left:0;top:0;width:100%;background:#fff}@page{margin:0.6in}}
+.ckrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.ckbtn,.ckver{border-radius:999px;min-height:34px;padding:4px 8px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;border:1.5px solid var(--pill-line,#9cc3e6);background:var(--pill,#e3f0fb);color:var(--ink)}
+.ckbtn.g{background:#16a34a;border-color:#16a34a;color:#fff}.ckbtn.y{background:#eab308;border-color:#eab308;color:#111}.ckbtn.r{background:#dc2626;border-color:#dc2626;color:#fff}
+.ckver.on{background:var(--pill-on,#1f6fb5);border-color:var(--pill-on,#1f6fb5);color:#fff}.ckver:disabled{opacity:.45;cursor:default}
+.checkbar{border:0!important;box-shadow:none!important;background:none!important;padding:0!important;margin-top:8px!important;min-height:0!important}
+.mapwrap{position:relative}.pinpop{display:grid;gap:8px;text-align:center;font:14px/1.35 system-ui,sans-serif}.pinpop .btn{min-height:34px;padding:4px 14px}.pinset{font-size:14px}.mapmove{position:absolute!important;top:50px;left:8px;z-index:1001;min-height:34px!important;padding:3px 14px!important;font-size:13px!important;box-shadow:0 1px 4px rgba(0,0,0,.3)}.mapmove.on{background:var(--pill-on,#1f6fb5)!important;color:#fff!important}.mapfit{position:absolute!important;top:8px;left:8px;z-index:1001;min-height:34px!important;padding:3px 14px!important;font-size:13px!important;box-shadow:0 1px 4px rgba(0,0,0,.3)}.mapsw{position:absolute!important;top:8px;right:8px;z-index:1001;margin:0!important;width:auto!important;box-shadow:0 1px 4px rgba(0,0,0,.3)}.mapsw button{min-width:0!important;min-height:28px!important;padding:3px 10px!important;font-size:12px!important;flex:none!important}
 /* ===== Modern look ===== */
 .phone{border-radius:28px}
 h1{font-size:20px;font-weight:700;letter-spacing:.2px;margin-bottom:12px}
@@ -137,7 +143,7 @@ select,input,textarea{border-radius:10px}
 <div id="toast" role="status" hidden></div>
 <script>
 {
-const VNUM='9',VERSION='Version 9, Dec 17, 2026';
+const VNUM='10',VERSION='Version 10, Dec 17, 2026';
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1&&!(e.target.closest&&e.target.closest('svg,#map,#sat')))e.preventDefault()},{passive:false});
 let PICKS=[];
@@ -207,8 +213,11 @@ function printMapSvg(){const p=solve(),n=S.calls.length,es=p.map(q=>q.e),ns=p.ma
  let o=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:6.5in;display:block;margin:0 auto" xmlns="http://www.w3.org/2000/svg"><polygon points="${p.slice(0,n).map(q=>X(q).toFixed(1)+','+Y(q).toFixed(1)).join(' ')}" fill="#e8eef3" stroke="#000" stroke-width="2" stroke-linejoin="round"/>`;
  for(let i=0;i<n;i++){const a=p[i],b=p[i+1],x1=X(a),y1=Y(a),x2=X(b),y2=Y(b),len=Math.hypot(x2-x1,y2-y1);if(len<70)continue;
   let nx=-(y2-y1)/len,ny=(x2-x1)/len;const mx=(x1+x2)/2,my=(y1+y2)/2;if((mx-W/2)*nx+(my-H/2)*ny<0){nx=-nx;ny=-ny}
-  const an=nx>0.35?'start':nx<-0.35?'end':'middle';o+=`<text x="${(mx+nx*10).toFixed(1)}" y="${(my+ny*12+(ny>0?10:0)).toFixed(1)}" font-size="13" text-anchor="${an}" fill="#333">${D(S.calls[i][5])} ${UL()}</text>`}
- for(let i=0;i<n;i++){const q=p[i],x=X(q),y=Y(q),dx=q.e-cx,dy=q.n-cy,L=Math.hypot(dx,dy)||1;o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="#000"/><text x="${(x+dx/L*20).toFixed(1)}" y="${(y-dy/L*20+5).toFixed(1)}" font-size="16" font-weight="700" text-anchor="middle">${name(i)}</text>`}
+  const an=nx>0.35?'start':nx<-0.35?'end':'middle';o+=`<text x="${(mx+nx*10).toFixed(1)}" y="${(my+ny*12+(ny>0?10:0)).toFixed(1)}" font-size="11" text-anchor="${an}" fill="#333">${D(S.calls[i][5])} ${UL()}</text>`}
+ const placed=[];for(let i=0;i<n;i++){const q=p[i],x=X(q),y=Y(q),dx=q.e-cx,dy=q.n-cy,L=Math.hypot(dx,dy)||1;o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="#000"/>`;
+  let r=14,lx,ly;for(let k=0;k<8;k++){lx=x+dx/L*r;ly=y-dy/L*r+4;if(!placed.some(([a,b2])=>Math.abs(a-lx)<20&&Math.abs(b2-ly)<13))break;r+=11}
+  if(!LBL)continue;  placed.push([lx,ly]);if(r>14)o+=`<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x+dx/L*(r-8)).toFixed(1)}" y2="${(y-dy/L*(r-8)).toFixed(1)}" stroke="#777" stroke-width=".7"/>`;
+  o+=`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="12" font-weight="700" text-anchor="middle">${name(i)}</text>`}
  const raw=120/sc,m=Math.pow(10,Math.floor(Math.log10(raw))),nice=[1,2,5,10].map(v=>v*m).find(v=>v>=raw)||raw,bw=nice*sc;
  o+=`<g transform="translate(30,${H-24})"><line x2="${bw.toFixed(1)}" stroke="#000" stroke-width="3"/><text x="${(bw+8).toFixed(1)}" y="5" font-size="13">${+nice.toPrecision(3)} ft</text></g><g transform="translate(${W-40},50)"><path d="M0,-26 L9,8 L0,1 L-9,8Z" fill="#000"/><text y="26" font-size="14" text-anchor="middle">N</text></g></svg>`;return o}
 function printTab(which){const n=S.calls.length,p=solve(),st=status(),d=+S.dec,ALL=which==='all',th='style="text-align:left;border-bottom:1.5px solid #000;padding:5px 8px"',td='style="text-align:left;border-bottom:1px solid #999;padding:5px 8px"';
@@ -336,7 +345,8 @@ function status(){const g=misclose(S.calls),b=baseCalls(),ed=!!b&&JSON.stringify
  return{ed,hasBase:!!b,c,g,t:(c=='g'?'Closes within '+gt:c=='y'?'Off by '+gt+', close':'Off by '+gt+'. Tap to see why')+tail}}
 function acres(){const p=solve(),n=S.calls.length;let a=0;for(let i=0;i<n;i++){const u=p[i],v=p[(i+1)%n];a+=u.e*v.n-v.e*u.n}return Math.abs(a)/2/43560}
 function updateCheck(){const s=status(),b=document.getElementById('checkb');b.className='checkbar'+(VIEW=='check'?' on':'');
- b.innerHTML=`<button type="button" class="ckopen" id="ckopen"><span class="dot ${s.c}"></span><b>Check</b><span>${s.t} · ${acres().toFixed(2)} acres</span></button>`+(s.hasBase?`<span class="seg" role="group" aria-label="Which version of the calls"><button type="button" data-ver="orig" class="${s.ed?'':'on'}" aria-pressed="${!s.ed}">Original</button><button type="button" data-ver="ed" class="${s.ed?'on':''}" aria-pressed="${s.ed}"${s.ed||S.alt?'':' disabled title="No edits yet"'}>Edited</button></span>`:'')}
+ const lab={g:'Check: good',y:'Check: close',r:'Check: off'}[s.c]||'Check';
+ b.innerHTML=`<div class="ckrow"><button type="button" class="ckbtn ${s.c}" id="ckopen" title="${esc(s.t)} · ${acres().toFixed(2)} acres">${lab}</button>`+(s.hasBase?`<button type="button" class="ckver${s.ed?'':' on'}" data-ver="orig" aria-pressed="${!s.ed}">Original</button><button type="button" class="ckver${s.ed?' on':''}" data-ver="ed" aria-pressed="${s.ed}"${s.ed||S.alt?'':' disabled title="No edits yet"'}>Edited</button>`:'')+`</div>`}
 function checkView(){const s=status();
  return `<div class="lbl" style="font-size:16px"><b>Check: ${esc(S.name||'')}</b></div>
  <p style="display:flex;gap:8px;align-items:center;margin:6px 0"><span class="dot ${s.c}"></span>${s.c=='g'?'The survey closes within your tolerance.':s.c=='y'?'Close, but not tight. Worth checking the calls.':'The survey does not close. Something is typed wrong, or the deed has an error.'}</p>`+closure(solve())+
@@ -392,6 +402,7 @@ function settings(){
  <label><span>Green if it closes within (ft)<small>The Check light is green when the survey misses by this much or less.</small></span><input id="stolg" inputmode="decimal" value="${TG()}"></label>
  <label><span>Yellow up to (ft)<small>Past this it turns red.</small></span><input id="stoly" inputmode="decimal" value="${TY()}"></label>
  <label><span>Distance units<small>How the deed measures its lines. A pole (rod or perch) is 16.5 ft. A chain is 66 ft, or 100 links.</small></span><select id="sunit">${[['ft','Feet'],['pole','Poles, rods'],['chain','Chains']].map(([v,l])=>`<option value="${v}"${U()==v?' selected':''}>${l}</option>`).join('')}</select></label>
+ <label><span>Corner names on maps</span><select id="slbl"><option value="on"${LBL?' selected':''}>Show</option><option value="off"${LBL?'':' selected'}>Hide</option></select></label>
  <label><span>Lat/long decimal places</span><select id="sdec">${[4,5,6,7,8].map(o=>`<option${S.dec==o?' selected':''}>${o}</option>`).join('')}</select></label>
  <p class="u">Distances are in feet. Coordinates are worked out on the WGS84 earth model (the one GPS uses), one line at a time.</p>
  <label><span>Show corrections on the Check page<small>Keeps a record of every Fix it, what the deed said and what it was changed to.</small></span><input type="checkbox" id="sfix" style="width:24px;height:24px;justify-self:start"${S.showFixes===false?'':' checked'}></label>
@@ -400,33 +411,39 @@ function settings(){
 }
 let Z={};
 const gmap=q=>{const c=q.lat.toFixed(7)+','+q.lon.toFixed(7);return `https://www.google.com/maps/place/${c}/@${c},19z/data=!3m1!1e3`};
-let SAT=false,SATMAP=null;
+let SAT=false,SATMAP=null,MAPMOVE=false,LBL=true;try{LBL=localStorage.getItem('bpflbl')!=='off'}catch(e){}
 const IN_CLAUDE=!!window.claude;
 function leaflet(){if(window.L)return Promise.resolve();if(leaflet.p)return leaflet.p;
  const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
  return leaflet.p=new Promise((ok,no)=>{const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=ok;j.onerror=no;document.head.appendChild(j)})}
+function pinCopy(v){(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('Copied '+v),()=>toast(v+' (select and copy it)'))}
+function pinSet(la,lo,i){const old=`${(+S.known.lat).toFixed(+S.dec)}, ${(+S.known.lon).toFixed(+S.dec)}`;S.known={pt:i,lat:la,lon:lo};save();render();toast(name(i)+' is now the known point, at '+la+', '+lo+'. The old known point was '+old+'.')}
 function drawSat(){const box=document.getElementById('sat');if(!box)return;
  if(SATMAP){SATMAP.remove();SATMAP=null}
  if(IN_CLAUDE){box.innerHTML='<p style="color:#fff;padding:20px;text-align:center">Satellite pictures can\'t load inside the Claude app. Open boundarycoordinates.com to see them.</p>';return}
  box.innerHTML='<p style="color:#fff;padding:20px;text-align:center">Loading satellite pictures…</p>';
  leaflet().then(()=>{if(!document.body.contains(box))return;box.innerHTML='';
   const p=solve(),n=S.calls.length,ll=p.slice(0,n).map(q=>[q.lat,q.lon]),d=+S.dec;
-  const cx=ll.reduce((a,c)=>a+c[1],0)/ll.length;const m=SATMAP=L.map(box,{zoomControl:true});
+  const cx=ll.reduce((a,c)=>a+c[1],0)/ll.length;const m=SATMAP=L.map(box,{zoomControl:false});
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:21,maxNativeZoom:19,attribution:'Imagery &copy; Esri, Maxar, Earthstar Geographics'}).addTo(m);
   L.polygon(ll,{color:'#ffd400',weight:3,fillColor:'#ffd400',fillOpacity:.08}).addTo(m);
   const end=p[n];if(Math.hypot(end.e,end.n)>0.5)L.polyline([[end.lat,end.lon],ll[0]],{color:'#ff3b3b',weight:2,dashArray:'6 5'}).addTo(m);
-  ll.forEach((c,i)=>L.circleMarker(c,{radius:6,color:'#fff',weight:2,fillColor:'#d6127e',fillOpacity:1}).bindTooltip(name(i),{permanent:true,direction:c[1]<cx?'left':'right',offset:[c[1]<cx?-8:8,0],className:'ctip'}).on('click',()=>{const q=p[i];
+  ll.forEach((c,i)=>L.circleMarker(c,{radius:6,color:'#fff',weight:2,fillColor:'#d6127e',fillOpacity:1}).bindTooltip(name(i),{permanent:LBL,direction:c[1]<cx?'left':'right',offset:[c[1]<cx?-8:8,0],className:'ctip'}).on('click',()=>{const q=p[i];
    document.getElementById('picked').innerHTML=`<b>${name(i)}</b> ${q.lat.toFixed(d)}°, ${q.lon.toFixed(d)}° · <a href="${gmap(q)}" target="_blank" rel="noopener">Google Maps</a><br><span class="u">${esc(S.markers[i]||'')}</span>`}).addTo(m));
-  let PIN=null;m.on('contextmenu',e=>{const la=e.latlng.lat.toFixed(d),lo=e.latlng.lng.toFixed(d);if(PIN)PIN.remove();PIN=L.marker(e.latlng).addTo(m);
-   document.getElementById('picked').innerHTML=`<b>Pin</b> ${la}°, ${lo}° <button class="btn" data-pin="${la}, ${lo}" style="margin-left:6px;padding:4px 14px">Copy</button><div style="display:flex;gap:6px;align-items:center;justify-content:center;margin-top:6px">This pin is corner <select id="pincorner" style="font-size:16px">${S.calls.map((c,i)=>`<option value="${i}"${i==(S.known.pt||0)?' selected':''}>${name(i)}</option>`).join('')}</select><button class="btn" data-pinset="${la},${lo}" style="padding:4px 14px">Set</button></div>`});
-  m.fitBounds(L.latLngBounds(ll).pad(.15))}).catch(()=>{box.innerHTML='<p style="color:#fff;padding:20px;text-align:center">Couldn\'t load the satellite map. Check your internet connection and try again.</p>'})}
+  let PIN=null;m.on('contextmenu',e=>{const la=e.latlng.lat.toFixed(d),lo=e.latlng.lng.toFixed(d);if(PIN)PIN.remove();
+   const el=document.createElement('div');el.className='pinpop';
+   el.innerHTML=`<div class="pinll"><b>${la}°, ${lo}°</b></div><button class="btn pc">Copy</button><div class="pinset">Make corner <select style="font-size:16px">${S.calls.map((c,i)=>`<option value="${i}"${i==(S.known.pt||0)?' selected':''}>${name(i)}</option>`).join('')}</select> the known point</div><button class="btn ps">Set</button>`;
+   el.querySelector('.pc').onclick=()=>pinCopy(la+', '+lo);el.querySelector('.ps').onclick=()=>pinSet(+la,+lo,+el.querySelector('select').value);
+   L.DomEvent.disableClickPropagation(el);
+   PIN=L.marker(e.latlng,{icon:L.divIcon({className:'',html:'<div style="width:16px;height:16px;border-radius:50%;background:#1f6fb5;border:3px solid #fff;box-shadow:0 0 3px #000"></div>',iconSize:[22,22],iconAnchor:[11,11],popupAnchor:[0,-10]})}).addTo(m).bindPopup(el,{minWidth:200,closeButton:true,autoPanPaddingTopLeft:[10,100],autoPanPadding:[10,10]}).openPopup();});
+  if(!MAPMOVE)m.dragging.disable();  m._bpfB=L.latLngBounds(ll).pad(.15);m.fitBounds(m._bpfB)}).catch(()=>{box.innerHTML='<p style="color:#fff;padding:20px;text-align:center">Couldn\'t load the satellite map. Check your internet connection and try again.</p>'})}
 function map(){const p=solve(),k=Math.min(S.known.pt||0,S.calls.length-1);
- const tog=`<div class="seg" role="group" aria-label="Map view" style="margin:0 auto 10px;width:max-content"><button type="button" data-mv="draw" class="${SAT?'':'on'}">Drawing</button><button type="button" data-mv="sat" class="${SAT?'on':''}">Satellite</button></div>`;
- if(SAT)return tog+`<div id="sat" style="height:440px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#222"></div>
- <div class="picked" id="picked">Pinch or use + and − to zoom, drag to move. Tap a corner for its coordinates. Press and hold any spot to drop a pin and see its latitude and longitude.</div>`+(S.orig!=='jones'&&+S.known.lat==37.418018&&+S.known.lon==-84.43231?'<p class="u" style="text-align:center;margin:0 0 10px"><b>The known point is still a stand-in, so the lines won\'t sit on the real property until you put in a real GPS reading on Coordinates.</b></p>':'');
- return tog+`<div class="eqrow" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px"><button class="btn" id="zout">− Zoom out</button><button class="btn" id="zfit">Whole property</button><button class="btn" id="zin">+ Zoom in</button></div>
- <svg id="map" viewBox="0 0 400 440" role="img" aria-label="Drawing of the property lines" style="border:1px solid var(--line);border-radius:6px"></svg>
- <div class="picked" id="picked">Click a spot to center there, then Zoom in. Or roll the mouse wheel, pinch, and drag. Tap a corner for its coordinates.</div>
+ const tog=`<div class="seg mapsw" role="group" aria-label="Map view"><button type="button" data-mv="draw" class="${SAT?'':'on'}">Drawing</button><button type="button" data-mv="sat" class="${SAT?'on':''}">Satellite</button></div>`;
+ if(SAT)return `<div class="mapwrap"><button class="btn mapfit" id="szfit">Whole property</button><button class="btn mapmove${MAPMOVE?' on':''}" id="mapmove" aria-pressed="${MAPMOVE}">${MAPMOVE?'Moving on':'Moving off'}</button>`+tog+`<div id="sat" style="height:440px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#222"></div></div>
+ <div class="picked" id="picked">Pinch to zoom. Tap Moving off to turn on moving, then drag. Whole property puts it all back in view. Tap a corner for its coordinates. Press and hold any spot to drop a pin. Its latitude and longitude pop up, and you can make it the known point.</div>`+(S.orig!=='jones'&&+S.known.lat==37.418018&&+S.known.lon==-84.43231?'<p class="u" style="text-align:center;margin:0 0 10px"><b>The known point is still a stand-in, so the lines won\'t sit on the real property until you put in a real GPS reading on Coordinates.</b></p>':'');
+ return `
+ <div class="mapwrap"><button class="btn mapfit" id="zfit">Whole property</button><button class="btn mapmove${MAPMOVE?' on':''}" id="mapmove" aria-pressed="${MAPMOVE}">${MAPMOVE?'Moving on':'Moving off'}</button>`+tog+`<svg id="map" viewBox="0 0 400 440" role="img" aria-label="Drawing of the property lines" style="border:1px solid var(--line);border-radius:6px"></svg></div>
+ <div class="picked" id="picked">Pinch or roll the mouse wheel to zoom. Tap Moving off to turn on moving, then drag. Whole property puts it all back in view. Tap a corner for its coordinates.</div>
 
  ${S.orig!=='jones'&&+S.known.lat==37.418018&&+S.known.lon==-84.43231?'<p class="u" style="text-align:center;margin:0 0 10px"><b>The known point is still a stand-in, so the map won\'t sit on the real property until you put in a real GPS reading on Coordinates.</b></p>':''}`}
 function drawMap(){
@@ -443,7 +460,7 @@ function drawMap(){
  for(let i=0;i<n;i++){const a=p[i],b=p[i+1];if(Math.hypot(X(b)-X(a),Y(b)-Y(a))<40)continue;
   s+=`<text x="${(X(a)+X(b))/2}" y="${(Y(a)+Y(b))/2}" font-size="11" fill="var(--soft)" text-anchor="middle" dy="-4">${D(S.calls[i][5])}${U()=='ft'?"'":U()=='pole'?' po':' ch'}</text>`}
  for(let i=0;i<n;i++){const q=p[i],x=X(q),y=Y(q),dx=q.e-cx,dy=q.n-cy,L=Math.hypot(dx,dy)||1;
-  s+=`<g data-p="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="14" fill="transparent"/><circle cx="${x}" cy="${y}" r="5" fill="var(--ink)"/><text x="${x+dx/L*18}" y="${y-dy/L*18+4}" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">${name(i)}</text></g>`}
+  s+=`<g data-p="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="14" fill="transparent"/><circle cx="${x}" cy="${y}" r="5" fill="var(--ink)"/>${LBL?`<text x="${x+dx/L*18}" y="${y-dy/L*18+4}" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">${name(i)}</text>`:''}</g>`}
  // scale bar
  const raw=80/sc,m=Math.pow(10,Math.floor(Math.log10(raw))),nice=[1,2,5,10].map(v=>v*m).find(v=>v>=raw)||raw,bw=nice*sc;
  if(Z.mark)s+=`<g pointer-events="none" stroke="#d6127e" stroke-width="2"><circle cx="200" cy="220" r="9" fill="none"/><line x1="186" y1="220" x2="214" y2="220"/><line x1="200" y1="206" x2="200" y2="234"/></g>`;
@@ -461,11 +478,12 @@ function wireMap(svg){svg._wired=true;svg.style.touchAction='none';svg.style.cur
  const zoomAt=(sx,sy,f)=>{const sc=Z.base*Z.k,e=Z.cx+(sx-200)/sc,n=Z.cy-(sy-220)/sc;Z.k=Math.min(Math.max(Z.k*f,.25),1e6);const s2=Z.base*Z.k;Z.cx=e-(sx-200)/s2;Z.cy=n+(sy-220)/s2;redraw()};
  svg.addEventListener('wheel',ev=>{ev.preventDefault();const[sx,sy]=pt(ev.clientX,ev.clientY);zoomAt(sx,sy,Math.exp(-ev.deltaY*0.0015))},{passive:false});
  const state=()=>{const a=[...P.values()];if(a.length==1)return{x:a[0][0],y:a[0][1],d:0};const[p,q]=a;return{x:(p[0]+q[0])/2,y:(p[1]+q[1])/2,d:Math.hypot(p[0]-q[0],p[1]-q[1])}};
- svg.addEventListener('pointerdown',ev=>{P.set(ev.pointerId,pt(ev.clientX,ev.clientY));last=state();if(P.size==1){MOVED=false;svg._down=last}else{MOVED=true;P.forEach((v,id)=>{try{svg.setPointerCapture(id)}catch(e){}})}});
+ svg.addEventListener('pointerdown',ev=>{P.set(ev.pointerId,pt(ev.clientX,ev.clientY));svg._cy=ev.clientY;last=state();if(P.size==1){MOVED=false;svg._down=last}else{MOVED=true;P.forEach((v,id)=>{try{svg.setPointerCapture(id)}catch(e){}})}});
  ['gesturestart','gesturechange'].forEach(t=>svg.addEventListener(t,e=>e.preventDefault(),{passive:false}));
  svg.addEventListener('pointermove',ev=>{if(!P.has(ev.pointerId))return;P.set(ev.pointerId,pt(ev.clientX,ev.clientY));const s=state();
   if(!MOVED&&svg._down&&Math.hypot(s.x-svg._down.x,s.y-svg._down.y)>5){MOVED=true;try{svg.setPointerCapture(ev.pointerId)}catch(e){}svg.style.cursor='grabbing'}
   if(!MOVED){last=s;return}
+  if(P.size==1&&!MAPMOVE){last=s;if(ev.pointerType!='mouse'){window.scrollBy(0,(svg._cy??ev.clientY)-ev.clientY)}svg._cy=ev.clientY;return}
   const sc=Z.base*Z.k;Z.cx-=(s.x-last.x)/sc;Z.cy+=(s.y-last.y)/sc;
   if(P.size>=2&&last.d>0&&s.d>0)zoomAt(s.x,s.y,s.d/last.d);else redraw();last=s});
  const end=ev=>{P.delete(ev.pointerId);last=P.size?state():null;if(!P.size){svg.style.cursor='grab';setTimeout(()=>{MOVED=false},0)}};
@@ -514,6 +532,7 @@ scr.addEventListener('input',e=>{const t=e.target;if(t.id=='deedtxt'){const st=d
 scr.addEventListener('change',e=>{if(e.target.id=='photos'){addPicks([...e.target.files]);e.target.value=''}
  
 if(e.target.id=='sdec'){S.dec=+e.target.value;save()}
+ if(e.target.id=='slbl'){LBL=e.target.value=='on';try{localStorage.setItem('bpflbl',LBL?'on':'off')}catch(x){}toast(LBL?'Corner names shown on maps':'Corner names hidden on maps. Tap a corner to see its name.')}
  if(e.target.id=='sunit'){S.unit=e.target.value;save();toast('✓ Distances now shown in '+UL())}
  if(e.target.id=='kpt'){S.known.pt=+e.target.value;save();render()}
  if(e.target.id=='sfix'){S.showFixes=e.target.checked;save()}
@@ -530,6 +549,8 @@ scr.addEventListener('click',e=>{const t=e.target;
   S.rot=Math.round(((+S.rot||0)+dl)*10000)/10000;save();render();return}
  const r=t.closest('[data-r]');if(r){S.rev[+r.dataset.r]=r.dataset.d=='1';save();render();return}
  if(t.id=='zin'){Z.k=Math.min(Z.k*2,1e6);drawMap();return}
+ if(t.id=='mapmove'){MAPMOVE=!MAPMOVE;t.textContent=MAPMOVE?'Moving on':'Moving off';t.classList.toggle('on',MAPMOVE);t.setAttribute('aria-pressed',MAPMOVE);if(SATMAP)SATMAP.dragging[MAPMOVE?'enable':'disable']();toast(MAPMOVE?'One finger now moves the map.':'Map locked. Pinch still zooms.');return}
+ if(t.id=='szout'||t.id=='szin'||t.id=='szfit'){if(SATMAP){if(t.id=='szout')SATMAP.zoomOut();else if(t.id=='szin')SATMAP.zoomIn();else if(SATMAP._bpfB)SATMAP.fitBounds(SATMAP._bpfB)}return}
  if(t.id=='zout'){Z.k=Math.max(Z.k/2,.25);drawMap();return}
  if(t.id=='zfit'){Z.s=null;drawMap();return}
  if(t.id=='zgap'){const p=solve(),e=p[S.calls.length],g=Math.hypot(e.e,e.n);Z.cx=e.e/2;Z.cy=e.n/2;Z.k=g>0?Math.min(Math.max(150/(g*Z.base),1),1e6):1e4;drawMap();return}
@@ -549,8 +570,6 @@ scr.addEventListener('click',e=>{const t=e.target;
   const gone=DB.list.splice(i,1)[0];DELA=null;if(gone===S){S=DB.list[0]}DB.cur=DB.list.indexOf(S);save();render();toast('Deleted '+(gone.name||'property'));return}
  if(t.id=='newp'){newProp();VIEW=null;save();render();toast('✓ New property added');return}
  if(t.dataset&&t.dataset.act=='savecode'){saveCode();return}
- if(t.dataset&&t.dataset.pin){const v=t.dataset.pin;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('Copied '+v),()=>toast(v+' (select and copy it)'));return}
- if(t.dataset&&t.dataset.pinset){const [la,lo]=t.dataset.pinset.split(',').map(Number),i=+document.getElementById('pincorner').value,old=`${(+S.known.lat).toFixed(+S.dec)}, ${(+S.known.lon).toFixed(+S.dec)}`;S.known={pt:i,lat:la,lon:lo};save();render();toast(name(i)+' is now the known corner, at '+la+', '+lo+'. The old known point was '+old+'.');return}
  if(t.dataset&&t.dataset.print!=null){printTab(t.dataset.print);return}
  if(t.dataset&&t.dataset.act=='clearpics'){PICKS=[];showPicks();return}
  if(t.dataset&&t.dataset.act=='fixhand'){VIEW=null;S.tab=0;save();render();scrollTo({top:0});return}
