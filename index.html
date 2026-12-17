@@ -83,6 +83,7 @@ textarea{font:inherit;font-size:16px;width:100%;color:var(--ink);background:var(
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .btn.on{background:var(--tab);color:#000}
 .helpbox{border:2px solid var(--tab);border-radius:10px;padding:10px 12px;margin-bottom:14px;background:light-dark(#f0fbfd,#13262b)}
+.linkb{background:none;border:0;padding:0 4px;color:var(--tab);text-decoration:underline;font:inherit;cursor:pointer}
 /* ===== Modern look ===== */
 .phone{border-radius:28px}
 h1{font-size:20px;font-weight:700;letter-spacing:.2px;margin-bottom:12px}
@@ -134,7 +135,9 @@ select,input,textarea{border-radius:10px}
 <div id="toast" role="status" hidden></div>
 <script>
 {
-const VNUM='3',VERSION='Version 3, Dec 17, 2026';
+const VNUM='5',VERSION='Version 5, Dec 17, 2026';
+let PICKS=[];
+const picksText=()=>PICKS.length?`✓ ${PICKS.length} photo${PICKS.length>1?'s':''} picked. Add more, or tap Read the photos. <button class="linkb" data-act="clearpics">Start over</button>`:'No photos picked yet. You can add them one at a time.';
 let REDO=false,OPENREAD=false,NEEDCODE=false,FLASH='',SAMPLE=null,IMG=null,PHOTO=[];
 if(!window.claude&&location.protocol.startsWith('http'))fetch('/.netlify/functions/read-deed').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.ready)return;
  const shrink=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85))};im.onerror=()=>no({code:'image_rejected'});im.src=u});
@@ -271,7 +274,7 @@ function deed(){
  return `<details ${OPENREAD?'open':''} style="margin-bottom:10px;border:1px solid var(--line);border-radius:6px;padding:8px"><summary style="cursor:pointer;font-weight:600">Read a deed from photos or text</summary>
  <div id="photoBox" ${IMG?'':'hidden'} style="margin:8px 0 12px;padding:10px;background:light-dark(#f1f7fa,#17242a);border-radius:8px"><b>From photos</b>${REDO?`<p style="margin:6px 0;padding:8px;border-radius:8px;background:light-dark(#fff7d6,#2a2610)"><b>Retaking photos for "${esc(S.name||'this property')}".</b> Get closer this time: take each page in two photos, the top half and the bottom half, in good light with no shadow. The new calls will replace the old ones.</p>`:''}<p class="u" style="margin:4px 0 8px">Pages can be in any order, and a big page can take two photos. Get the page number in the picture. Close and sharp works best.</p>
  <div id="rcwrap" ${NEEDCODE?'':'hidden'} style="margin-bottom:10px"><label for="rcode"><b>Step 1.</b> Type your reader code</label><br><input id="rcode" autocomplete="off" placeholder="the code you were given" value="${esc((()=>{try{return localStorage.getItem('bpfcode')||''}catch(e){return ''}})())}" style="width:100%;max-width:260px;text-align:left;margin-top:4px"><div class="u" id="rcnote" style="margin-top:3px">Nothing to press. Your phone remembers it after this.</div></div>
- <div style="margin-bottom:10px"><b><span class="stepn" data-n="2">Step ${NEEDCODE?2:1}.</span></b> Take or pick the photos<br><label class="btn" for="photos" style="display:inline-flex;align-items:center;justify-content:center;margin-top:4px;cursor:pointer">Take or pick photos</label><input type="file" id="photos" accept="image/jpeg,image/png,image/webp" multiple style="position:absolute;width:1px;height:1px;opacity:0"><div class="u" id="pcount" style="margin-top:3px">No photos picked yet.</div></div>
+ <div style="margin-bottom:10px"><b><span class="stepn" data-n="2">Step ${NEEDCODE?2:1}.</span></b> Take or pick the photos<br><label class="btn" for="photos" style="display:inline-flex;align-items:center;justify-content:center;margin-top:4px;cursor:pointer">Take or pick photos</label><input type="file" id="photos" accept="image/jpeg,image/png,image/webp" multiple style="position:absolute;width:1px;height:1px;opacity:0"><div class="u" id="pcount" style="margin-top:3px">${picksText()}</div></div>
  <div><b><span class="stepn" data-n="3">Step ${NEEDCODE?3:2}.</span></b> Read them<br><button class="btn" id="readphotos" style="margin-top:4px">Read the photos</button></div><div id="photoOut"></div></div>
  <b>From text</b>
  <p class="u" style="margin:6px 0">Paste the "Beginning at… thence…" paragraphs here. The program picks out each bearing and distance in feet.</p>
@@ -417,7 +420,8 @@ function wireMap(svg){svg._wired=true;svg.style.touchAction='none';svg.style.cur
  const zoomAt=(sx,sy,f)=>{const sc=Z.base*Z.k,e=Z.cx+(sx-200)/sc,n=Z.cy-(sy-220)/sc;Z.k=Math.min(Math.max(Z.k*f,.25),1e6);const s2=Z.base*Z.k;Z.cx=e-(sx-200)/s2;Z.cy=n+(sy-220)/s2;redraw()};
  svg.addEventListener('wheel',ev=>{ev.preventDefault();const[sx,sy]=pt(ev.clientX,ev.clientY);zoomAt(sx,sy,Math.exp(-ev.deltaY*0.0015))},{passive:false});
  const state=()=>{const a=[...P.values()];if(a.length==1)return{x:a[0][0],y:a[0][1],d:0};const[p,q]=a;return{x:(p[0]+q[0])/2,y:(p[1]+q[1])/2,d:Math.hypot(p[0]-q[0],p[1]-q[1])}};
- svg.addEventListener('pointerdown',ev=>{P.set(ev.pointerId,pt(ev.clientX,ev.clientY));last=state();if(P.size==1){MOVED=false;svg._down=last}});
+ svg.addEventListener('pointerdown',ev=>{P.set(ev.pointerId,pt(ev.clientX,ev.clientY));last=state();if(P.size==1){MOVED=false;svg._down=last}else{MOVED=true;P.forEach((v,id)=>{try{svg.setPointerCapture(id)}catch(e){}})}});
+ ['gesturestart','gesturechange'].forEach(t=>svg.addEventListener(t,e=>e.preventDefault(),{passive:false}));
  svg.addEventListener('pointermove',ev=>{if(!P.has(ev.pointerId))return;P.set(ev.pointerId,pt(ev.clientX,ev.clientY));const s=state();
   if(!MOVED&&svg._down&&Math.hypot(s.x-svg._down.x,s.y-svg._down.y)>5){MOVED=true;try{svg.setPointerCapture(ev.pointerId)}catch(e){}svg.style.cursor='grabbing'}
   if(!MOVED){last=s;return}
@@ -465,7 +469,7 @@ scr.addEventListener('input',e=>{const t=e.target;
  else if(t.id=='sname'){S.name=t.value;fillProps()}
  else if(t.id=='srot')S.rot=parseFloat(t.value)||0;
  save()});
-scr.addEventListener('change',e=>{if(e.target.id=='photos'){const n=e.target.files.length,c=document.getElementById('pcount');if(c)c.textContent=n?`✓ ${n} photo${n>1?'s':''} picked. Now tap Read the photos.`:'No photos picked yet.'}
+scr.addEventListener('change',e=>{if(e.target.id=='photos'){for(const f of e.target.files){if(!PICKS.some(g=>g.name==f.name&&g.size==f.size&&g.lastModified==f.lastModified))PICKS.push(f)}e.target.value='';const c=document.getElementById('pcount');if(c)c.innerHTML=picksText()}
  if(e.target.id=='rcode'){try{localStorage.setItem('bpfcode',e.target.value.trim())}catch(x){}const c=document.getElementById('rcnote');if(c)c.textContent=e.target.value.trim()?'✓ Code saved.':'Nothing to press. Your phone remembers it after this.'}
 if(e.target.id=='sdec'){S.dec=+e.target.value;save()}
  if(e.target.id=='sunit'){S.unit=e.target.value;save();toast('✓ Distances now shown in '+UL())}
@@ -502,9 +506,10 @@ scr.addEventListener('click',e=>{const t=e.target;
  const dl=t.closest('[data-del]');if(dl){const i=+dl.dataset.del;if(DELA!==i){DELA=i;document.getElementById('prows').innerHTML=rows();return}
   const gone=DB.list.splice(i,1)[0];DELA=null;if(gone===S){S=DB.list[0]}DB.cur=DB.list.indexOf(S);save();render();toast('Deleted '+(gone.name||'property'));return}
  if(t.id=='newp'){newProp();VIEW=null;save();render();toast('✓ New property added');return}
+ if(t.dataset&&t.dataset.act=='clearpics'){PICKS=[];const c=document.getElementById('pcount');if(c)c.innerHTML=picksText();return}
  if(t.dataset&&t.dataset.act=='fixhand'){VIEW=null;S.tab=0;save();render();scrollTo({top:0});return}
  if(t.dataset&&t.dataset.act=='redo'){REDO=true;OPENREAD=true;VIEW=null;S.tab=0;save();render();OPENREAD=false;const pb=document.getElementById('photoBox');if(pb)pb.scrollIntoView({behavior:'smooth',block:'start'});return}
- if(t.dataset&&t.dataset.repp!=null){const g=PHOTO[+t.dataset.repp];if(g){S.calls=g.calls.map(c=>c.slice());S.base=g.calls.map(c=>c.slice());S.fixes=[];S.unit=g.unit;S.markers=g.markers.length?g.markers.slice():S.markers;REDO=false;save();render();toast('✓ New calls in place')}return}
+ if(t.dataset&&t.dataset.repp!=null){const g=PHOTO[+t.dataset.repp];if(g){S.calls=g.calls.map(c=>c.slice());S.base=g.calls.map(c=>c.slice());S.fixes=[];S.unit=g.unit;S.markers=g.markers.length?g.markers.slice():S.markers;REDO=false;PICKS=[];save();render();toast('✓ Calls saved on '+(S.name||'this property'))}return}
  if(t.id=='gotit'){DB.helped=true;HELP=false;TOUR=false;save();render();return}
  if(t.id=='fulltour'){TOUR=!TOUR;render();return}
  if(t.id=='copy1'){copyOut(PACK([S]),'"'+(S.name||'property')+'"');return}
@@ -518,14 +523,14 @@ scr.addEventListener('click',e=>{const t=e.target;
  if(t.id=='del'&&S.calls.length>3){S.calls.pop();save();render()}
  if(t.id=='reset'&&ORIG[S.orig]){const n=structuredClone(ORIG[S.orig]);n.tab=4;DB.list[DB.cur]=S=n;FLASH=`✓ Done. The calls are back the way the deed prints them. The survey misses by ${misclose(S.calls).toFixed(2)} ft.`;save();render();toast('✓ Original calls put back');FLASH=''}
 });
-async function readPhotos(){const f=document.getElementById('photos').files,o=document.getElementById('photoOut');
+async function readPhotos(){const f=PICKS,o=document.getElementById('photoOut');
  if(!f.length){o.innerHTML='<p>Pick at least one photo first.</p>';return}
  if(f.length>(IMG.maxCount||5)){o.innerHTML=`<p>Up to ${IMG.maxCount} photos at a time, please.</p>`;return}
  const b=document.getElementById('readphotos');b.disabled=true;try{const rc=document.getElementById('rcode');if(rc)localStorage.setItem('bpfcode',rc.value.trim())}catch(e){}o.innerHTML='<p>Reading the deed… this can take a minute.</p>';
  try{const r=await SAMPLE.json('These photos are pages of a recorded property deed. They may be out of order, and one book page may be split across two photos, or two pages may be in one photo. Put them in reading order first, using page numbers, book and page stamps, and how the sentences run on from one photo to the next. Find every metes-and-bounds description (each parcel or tract) and copy its calls exactly as printed, in order, from the beginning point back to the point of beginning. Do not correct anything, even if a call looks wrong. Bearings are like N 52° 09\'38" E. Distances may be in feet, poles, rods, perches, chains or links: give every distance in feet (a pole, rod or perch is 16.5 ft, a chain is 66 ft, a link is 0.66 ft), and set unit to the unit the deed mostly uses: ft, pole or chain. Keep each tract separate, even when one page holds the end of one tract and the start of another. The photos may show only part of a page, such as just the list of calls, without the "Beginning at" words; still read every call you can see. If a description seems to start partway through, include the calls you can read and say in its note that the beginning was not in the photos. If a description runs off the last photo, include what is visible and say so in its note. Reply with only JSON in this shape: {"parcels":[{"name":"Parcel No. 1","calls":[["N",52,9,38,"E",1122.62]],"markers":["what is at the beginning point","what is at the end of call 1"],"note":"acreage, surveyor, plat book and anything cut off","unit":"ft"}]}. markers has one entry for the beginning point and one for the end of each call except the last.',{images:f,modelTier:'complex'});
   PHOTO=(r&&Array.isArray(r.parcels)?r.parcels:[]).map(p=>({unit:UF[p.unit]?p.unit:'ft',name:String(p.name||'Deed parcel').slice(0,60),note:String(p.note||'').slice(0,600),markers:(Array.isArray(p.markers)?p.markers:[]).map(m=>String(m).slice(0,200)),
    calls:(Array.isArray(p.calls)?p.calls:[]).filter(c=>Array.isArray(c)&&c.length==6).map(c=>[String(c[0]).toUpperCase()[0]=='S'?'S':'N',+c[1]||0,+c[2]||0,+c[3]||0,String(c[4]).toUpperCase()[0]=='W'?'W':'E',+c[5]||0])})).filter(p=>p.calls.length>=3);
-  o.innerHTML=PHOTO.length?PHOTO.map((p,x)=>`<div style="margin-top:10px"><b>${esc(p.name)}</b>: ${p.calls.length} calls, misses by ${misclose(p.calls).toFixed(2)} ft as printed.<ol style="margin:4px 0;padding-left:22px;font-size:13px;font-variant-numeric:tabular-nums">${p.calls.map((c,i)=>`<li>${dms(c)}, ${f2(c[5])} ft${p.unit!='ft'?` (${f2(c[5]/UF[p.unit])} ${UN[p.unit]})`:''}</li>`).join('')}</ol>${p.note?`<p class="u" style="margin:2px 0">${esc(p.note)}</p>`:''}${REDO?`<button class="btn" data-repp="${x}" style="margin-bottom:6px">Use these on "${esc(S.name||'this property')}"</button><br>`:''}<button class="btn" data-addp="${x}">Add as a new property</button></div>`).join('')+'<p class="u">Check every call against the paper before you rely on it.</p>':'<p>No calls found in those photos. Try a closer, sharper photo of each page.</p>'}
+  o.innerHTML=PHOTO.length?'<p style="margin:10px 0 0"><b>Found it.</b> Tap a button under the calls you want to keep. Nothing is saved until you do.</p>'+PHOTO.map((p,x)=>`<div style="margin-top:10px"><b>${esc(p.name)}</b>: ${p.calls.length} calls, misses by ${misclose(p.calls).toFixed(2)} ft as printed.<ol style="margin:4px 0;padding-left:22px;font-size:13px;font-variant-numeric:tabular-nums">${p.calls.map((c,i)=>`<li>${dms(c)}, ${f2(c[5])} ft${p.unit!='ft'?` (${f2(c[5]/UF[p.unit])} ${UN[p.unit]})`:''}</li>`).join('')}</ol>${p.note?`<p class="u" style="margin:2px 0">${esc(p.note)}</p>`:''}<button class="btn" data-repp="${x}" style="margin:4px 0 6px">${S.calls.length&&!REDO?'Replace the calls on':'Put these on'} "${esc(S.name||'this property')}"</button><br><button class="btn" data-addp="${x}">Add as a new property</button></div>`).join('')+'<p class="u">Check every call against the paper before you rely on it.</p>':'<p>No calls found in those photos. Try a closer, sharper photo of each page.</p>'}
  catch(e){o.innerHTML='<p>'+({not_granted:'Reading photos needs your OK to use Claude. Reload the page to be asked again.',rate_limited:'Too many tries just now. Wait a bit and try again.',not_set_up:'The photo reader is not set up yet.',bad_code:'That reader code is not right. Check it and try again.',image_rejected:'One of those photos could not be used. Try a different photo.',invalid_json:'The deed could not be read cleanly. Try again, or use closer photos.'}[e&&e.code]||'Something went wrong reading the photos. Try again.')+'</p>'}
  finally{b.disabled=false}}
 render();
