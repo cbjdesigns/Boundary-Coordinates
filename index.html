@@ -169,7 +169,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div id="toast" role="status" hidden></div>
 <script>
 {
-const VNUM='20',VERSION='Version 20, Dec 18, 2026';window.BPF_VNUM=VNUM;
+const VNUM='21',VERSION='Version 21, Dec 18, 2026';let READERV='';window.BPF_VNUM=VNUM;
 const ZOPT=[['auto','Fit my phone'],['0.85','Smaller'],['1','Normal'],['1.15','Larger'],['1.3','Largest']];let ZSET='auto';try{ZSET=localStorage.getItem('bpfzoom')||'auto'}catch(e){}
 const zval=()=>ZSET=='auto'?Math.max(.85,Math.min(1,innerWidth/390)):(+ZSET||1);const applyZoom=()=>document.documentElement.style.setProperty('--bz',zval());applyZoom();addEventListener('resize',applyZoom);
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -189,7 +189,7 @@ const pickStat=()=>PICKS.length?`<span>${PICKS.length} picture${PICKS.length>1?'
 const setRead=(t,c)=>{const r=document.getElementById('rstat');if(r){r.textContent=t;r.className='codestat'+(c?' '+c:'')}};
 const showPicks=()=>{setRead('Not read yet');const b=document.getElementById('pstat');if(b){b.innerHTML=pickStat();b.classList.toggle('ok',PICKS.length>0)}};
 let REDO=false,OPENREAD=false,IMODE='choose',PDFF=null,EDITC=true,NEEDCODE=false,FLASH='',SAMPLE=null,IMG=null,PHOTO=[];
-if(!window.claude&&location.protocol.startsWith('http'))fetch('/.netlify/functions/read-deed').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.ready)return;
+if(!window.claude&&location.protocol.startsWith('http'))fetch('/.netlify/functions/read-deed').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.ready)return;READERV=j.version||'older';
  const shrink=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85))};im.onerror=()=>no({code:'image_rejected'});im.src=u});
  SAMPLE={json:async(prompt,o)=>{const images=o.images?await Promise.all([...o.images].map(shrink)):[];const pdf=o.pdf||'',text=o.text||'';const r=await fetch('/.netlify/functions/read-deed',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,images,pdf,text,code:(document.getElementById('rcode')||{}).value||(()=>{try{return localStorage.getItem('bpfcode')||''}catch(e){return ''}})()})});const j=await r.json().catch(()=>({error:'api'}));if(j.error)throw{code:j.error};return j.result}};
  IMG={maxCount:25};NEEDCODE=!!j.needsCode;const pb=document.getElementById('photoBox');if(pb){pb.hidden=false;const rc=document.getElementById('rcwrap');if(rc)rc.hidden=!NEEDCODE;0}}).catch(()=>{});
@@ -445,7 +445,7 @@ function settings(){
  <label><span>Lat/long decimal places</span><select id="sdec">${[4,5,6,7,8].map(o=>`<option${S.dec==o?' selected':''}>${o}</option>`).join('')}</select></label>
  <p class="u">Distances are in feet. Coordinates are worked out on the WGS84 earth model (the one GPS uses), one line at a time.</p>
  <label><span>Show corrections on the Check page<small>Keeps a record of every Fix it, what the deed said and what it was changed to.</small></span><input type="checkbox" id="sfix" style="width:24px;height:24px;justify-self:start"${S.showFixes===false?'':' checked'}></label>
- <p class="u" style="text-align:center;margin-top:16px">Program version: <b>${VERSION}</b></p>
+ <p class="u" style="text-align:center;margin-top:16px">Program version: <b>${VERSION}</b><br>Deed reader: <b>${IN_CLAUDE?'works on boundarycoordinates.com':READERV=='older'?'older reader (before Dec 18)':READERV?esc(READERV):'not reached'}</b></p>
  <p style="text-align:center;margin:6px 0 0"><button class="btn" type="button" onclick="window.bpfCheckUpdate&&window.bpfCheckUpdate(true)">Check for updates</button></p>
  </div>`;
 }
