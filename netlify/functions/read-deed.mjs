@@ -12,11 +12,12 @@ export default async (req) => {
   try { body = await req.json(); } catch { return json({error: 'bad_request'}, 400); }
   if (code && String(body.code || '').replace(/\s+/g, '').toLowerCase() !== code.replace(/\s+/g, '').toLowerCase()) return json({error: 'bad_code'}, 403);
   const imgs = Array.isArray(body.images) ? body.images.slice(0, 5) : [];
-  const prompt = String(body.prompt || '').slice(0, 4000);
+  const prompt = String(body.prompt || '').slice(0, 8000);
   const pdf = typeof body.pdf === 'string' ? body.pdf : '';
-  if ((!imgs.length && !pdf) || !prompt) return json({error: 'bad_request'}, 400);
+  const txt = typeof body.text === 'string' ? body.text.slice(0, 60000) : '';
+  if ((!imgs.length && !pdf && !txt) || !prompt) return json({error: 'bad_request'}, 400);
   if (pdf && (pdf.length > 5600000 || !/^[A-Za-z0-9+/=]+$/.test(pdf.slice(0, 200)))) return json({error: 'pdf_rejected'}, 400);
-  const content = pdf ? [{type: 'document', source: {type: 'base64', media_type: 'application/pdf', data: pdf}}] : imgs.map(d => {
+  const content = txt && !imgs.length && !pdf ? [{type: 'text', text: 'COPIED TEXT FROM THE PICTURES:\n' + txt}] : pdf ? [{type: 'document', source: {type: 'base64', media_type: 'application/pdf', data: pdf}}] : imgs.map(d => {
     const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(d));
     return m ? {type: 'image', source: {type: 'base64', media_type: m[1], data: m[2]}} : null;
   }).filter(Boolean);
