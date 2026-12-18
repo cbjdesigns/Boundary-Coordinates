@@ -1,4 +1,4 @@
-// Boundary Point Finder: reads deed photos with Claude.
+// Boundary Point Finder: reads deed photos or a deed PDF with Claude.
 // The key lives in Netlify as the environment variable ANTHROPIC_API_KEY.
 // READER_CODE (optional): only people who type this code can read photos.
 export default async (req) => {
@@ -13,12 +13,14 @@ export default async (req) => {
   if (code && String(body.code || '').replace(/\s+/g, '').toLowerCase() !== code.replace(/\s+/g, '').toLowerCase()) return json({error: 'bad_code'}, 403);
   const imgs = Array.isArray(body.images) ? body.images.slice(0, 5) : [];
   const prompt = String(body.prompt || '').slice(0, 4000);
-  if (!imgs.length || !prompt) return json({error: 'bad_request'}, 400);
-  const content = imgs.map(d => {
+  const pdf = typeof body.pdf === 'string' ? body.pdf : '';
+  if ((!imgs.length && !pdf) || !prompt) return json({error: 'bad_request'}, 400);
+  if (pdf && (pdf.length > 5600000 || !/^[A-Za-z0-9+/=]+$/.test(pdf.slice(0, 200)))) return json({error: 'pdf_rejected'}, 400);
+  const content = pdf ? [{type: 'document', source: {type: 'base64', media_type: 'application/pdf', data: pdf}}] : imgs.map(d => {
     const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(d));
     return m ? {type: 'image', source: {type: 'base64', media_type: m[1], data: m[2]}} : null;
   }).filter(Boolean);
-  if (!content.length) return json({error: 'image_rejected'}, 400);
+  if (!content.length) return json({error: pdf ? 'pdf_rejected' : 'image_rejected'}, 400);
   content.push({type: 'text', text: prompt});
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
