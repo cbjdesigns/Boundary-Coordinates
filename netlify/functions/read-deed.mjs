@@ -1,11 +1,12 @@
 // Boundary Point Finder: reads deed photos or a deed PDF with Claude.
 // The key lives in Netlify as the environment variable ANTHROPIC_API_KEY.
 // READER_CODE (optional): only people who type this code can read photos.
+const READER_VERSION = 'Reader 2, Dec 18, 2026';
 export default async (req) => {
   const key = process.env.ANTHROPIC_API_KEY;
   const json = (obj, status = 200) => new Response(JSON.stringify(obj), {status, headers: {'content-type': 'application/json'}});
   const code = process.env.READER_CODE || '';
-  if (req.method === 'GET') return json({ready: !!key, needsCode: !!code});
+  if (req.method === 'GET') return json({ready: !!key, needsCode: !!code, version: READER_VERSION});
   if (req.method !== 'POST') return json({error: 'method'}, 405);
   if (!key) return json({error: 'not_set_up'}, 503);
   let body;
