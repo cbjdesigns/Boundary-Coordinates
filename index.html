@@ -169,7 +169,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div id="toast" role="status" hidden></div>
 <script>
 {
-const VNUM='25',VERSION='Version 25, Dec 19, 2026';let READERV='';window.BPF_VNUM=VNUM;
+const VNUM='26',VERSION='Version 26, Dec 19, 2026';let READERV='';window.BPF_VNUM=VNUM;
 const ZOPT=[['auto','Fit my phone'],['0.85','Smaller'],['1','Normal'],['1.15','Larger'],['1.3','Largest']];let ZSET='auto';try{ZSET=localStorage.getItem('bpfzoom')||'auto'}catch(e){}
 const zval=()=>ZSET=='auto'?Math.max(.85,Math.min(1,innerWidth/390)):(+ZSET||1);const applyZoom=()=>document.documentElement.style.setProperty('--bz',zval());applyZoom();addEventListener('resize',applyZoom);
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -431,6 +431,7 @@ function outDirs(P){const n=P.length;if(n<3)return P.map(()=>({x:1,y:0}));let A=
  return P.map((c,i)=>{const a=P[(i-1+n)%n],b=P[(i+1)%n];let hx=b.x-a.x,hy=b.y-a.y;if(Math.hypot(hx,hy)<1e-9){hx=c.x-a.x;hy=c.y-a.y}const ox=A>0?hy:-hy,oy=A>0?-hx:hx,ol=Math.hypot(ox,oy)||1;
   const la=Math.hypot(a.x-c.x,a.y-c.y)||1,lb=Math.hypot(b.x-c.x,b.y-c.y)||1;let bx=-((a.x-c.x)/la+(b.x-c.x)/lb),by=-((a.y-c.y)/la+(b.y-c.y)/lb),bl=Math.hypot(bx,by);
   if(bl<1e-6)return{x:ox/ol,y:oy/ol};if(bx*ox+by*oy<0){bx=-bx;by=-by}return{x:bx/bl,y:by/bl}})}
+function hIn(P,x,y){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a.y>y)!=(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)c=!c}return c}
 function cornerLab(ll,txt,u,fs,gap){fs=fs||12;const k=fs/12,w=(8+String(txt).length*8)*k,d=(gap==null?10:gap)+Math.abs(u.x)*w/2+Math.abs(u.y)*9*k;return L.marker(ll,{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="ctip clab" style="font-size:${fs.toFixed(2)}px;transform:translate(calc(-50% + ${(u.x*d).toFixed(1)}px),calc(-50% + ${(u.y*d).toFixed(1)}px))">${txt}</div>`})})}
 function hEN(la,lo,ref){const R=Math.PI/180,A=6378137,E2=0.00669437999014,f=ref.lat*R,s=Math.sin(f),M=A*(1-E2)/Math.pow(1-E2*s*s,1.5),N=A/Math.sqrt(1-E2*s*s);return{e:(lo-ref.lon)*R*N*Math.cos(f)/0.3048,n:(la-ref.lat)*R*M/0.3048}}
 const HG='#00d83a',HR='#ff1f1f',HB='#1a5cff';
@@ -454,10 +455,10 @@ function drawHead(){const box=document.getElementById('hmap');if(!box)return;hSi
    const mk=L.marker([(a.lat+b.lat)/2,(a.lon+b.lon)/2],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:(()=>{let r0=((z+HBEAR-90)%360+360)%360;if(r0>180)r0-=360;let r=r0;if(r>90)r-=180;else if(r<=-90)r+=180;const fl=r!==r0,dg=`${z.toFixed(2)}°`,ds=`${D(S.calls[i][5])} ${UL()}`,t=fl?`${ds} · ${dg}`:`${dg} · ${ds}`;return `<div class="hlab" style="transform:translate(-50%,-50%) rotate(${r.toFixed(1)}deg)">${t}</div>`})()})}).addTo(m);(m._labs=m._labs||[]).push([mk,[a.lat,a.lon],[b.lat,b.lon]])}
   const hFit=()=>(m._labs||[]).forEach(([mk,a,b])=>{const el=mk.getElement()&&mk.getElement().firstChild;if(!el)return;const d=m.latLngToLayerPoint(a).distanceTo(m.latLngToLayerPoint(b));el.style.fontSize='12px';const k=Math.min(1,(d-36)/(el.offsetWidth||1));el.style.visibility=k>0?'visible':'hidden';el.style.fontSize=(12*Math.max(k,.01)).toFixed(2)+'px'});m.on('zoomend',hFit);m._hFit=hFit;
   const cb=Math.cos(HBEAR*Math.PI/180),sb=Math.sin(HBEAR*Math.PI/180),UO=outDirs(p.slice(0,n).map(q=>({x:q.e*cb+q.n*sb,y:q.e*sb-q.n*cb})));
-  const hCorn=()=>{try{if(!m._loaded||m!==HMAP)return;if(m._cg)m._cg.remove();const g=m._cg=L.layerGroup().addTo(m),P=ll.map(c=>m.latLngToLayerPoint(c));
-   let adj=1e9;ll.forEach((c,i)=>{adj=Math.min(adj,P[i].distanceTo(P[(i+1)%n]))});const k=Math.max(.02,Math.min(1,adj/72)),r=6*k;
-   ll.forEach((c,i)=>{
-    L.circleMarker(c,{radius:r,color:'#fff',weight:r<4?1:2,fillColor:i===hTo()?HB:lineCW(i)?HG:HR,fillOpacity:1,interactive:false}).addTo(g);if(LBL)cornerLab(c,name(i),UO[i],12*k,r+4*k).addTo(g)})}catch(x){}};
+  const hCorn=()=>{try{if(!m._loaded||m!==HMAP)return;if(m._cg)m._cg.remove();const g=m._cg=L.layerGroup().addTo(m),P=ll.map(c=>m.latLngToLayerPoint(c));const CP=ll.map(c=>m.latLngToContainerPoint(c));
+   
+   ll.forEach((c,i)=>{const adj=Math.min(P[i].distanceTo(P[(i+n-1)%n]),P[i].distanceTo(P[(i+1)%n])),k=Math.max(.02,Math.min(1,adj/72)),r=6*k;
+    L.circleMarker(c,{radius:r,color:'#fff',weight:r<4?1:2,fillColor:i===hTo()?HB:lineCW(i)?HG:HR,fillOpacity:1,interactive:false}).addTo(g);if(LBL){const u=UO[i],gap=r+4*k,w=(8+name(i).length*8)*k,h=18*k,d=gap+Math.abs(u.x)*w/2+Math.abs(u.y)*9*k,C=CP[i],cx0=C.x-u.x*d,cy0=C.y-u.y*d,inR=(x,y)=>Math.abs(x-cx0)<=w/2+3&&Math.abs(y-cy0)<=h/2+3;let ok=k>.5&&[[-1,-1],[1,-1],[1,1],[-1,1]].every(([sx,sy])=>hIn(CP,cx0+sx*w/2,cy0+sy*h/2));if(ok)for(let e=0;e<n&&ok;e++){const A=CP[e],B=CP[(e+1)%n],L=Math.hypot(B.x-A.x,B.y-A.y),st=Math.max(1,Math.ceil(L/3));for(let q=0;q<=st;q++){if(inR(A.x+(B.x-A.x)*q/st,A.y+(B.y-A.y)*q/st)){ok=false;break}}}cornerLab(c,name(i),ok?{x:-u.x,y:-u.y}:u,12*k,gap).addTo(g)}})}catch(x){}};
 ;
   if(S.hdot)L.marker([S.hdot.lat,S.hdot.lon],{interactive:false,icon:L.divIcon({className:'',html:'<div style="width:18px;height:18px;border-radius:50%;background:'+(hTo()==-1?HB:'#ff8c1a')+';border:3px solid #fff;box-shadow:0 0 4px #000"></div>',iconSize:[24,24],iconAnchor:[12,12]})}).bindTooltip('Dot',{permanent:true,direction:'right',offset:[10,0],className:'ctip'}).addTo(m);
   m.on('click',e=>{if(!HPLACE)return;S.hdot={lat:+e.latlng.lat.toFixed(9),lon:+e.latlng.lng.toFixed(9)};S.hto=-1;HPLACE=false;save();render();toast(HTRACK?'Dot placed. The heading to it is under the map.':'Dot placed. Tap Track me to see which way to walk to it.')});
