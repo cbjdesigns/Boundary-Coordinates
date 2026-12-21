@@ -55,7 +55,7 @@ textarea{font:inherit;font-size:16px;width:100%;color:var(--ink);background:var(
 .set{display:grid;gap:12px}
 .set label{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;align-items:center;font-size:14px}
 .set small{display:block;color:var(--soft);font-size:12px}
-#map{display:block;width:100%;height:auto}
+#map{display:block;width:100%;height:auto}#map .dl{fill:var(--ink);font-weight:700;paint-order:stroke;stroke:light-dark(#ffffff,#141c21);stroke-width:4px;stroke-linejoin:round}#map text[font-size="13"]{paint-order:stroke;stroke:light-dark(#ffffff,#141c21);stroke-width:4px;stroke-linejoin:round}
 .picked{font-size:13px;text-align:center;min-height:40px;font-variant-numeric:tabular-nums}.picked:empty{min-height:0}
 .btn{font:inherit;border:1px solid var(--ink);background:var(--cell);color:var(--ink);border-radius:6px;padding:8px 12px;min-height:40px;cursor:pointer}
 .bar>*{min-height:38px;cursor:pointer}
@@ -169,7 +169,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div id="toast" role="status" hidden></div>
 <script>
 {
-const VNUM='78',VERSION='Version 78, Dec 21, 2026';let READERV='';window.BPF_VNUM=VNUM;
+const VNUM='79',VERSION='Version 79, Dec 21, 2026';let READERV='';window.BPF_VNUM=VNUM;
 const ZOPT=[['auto','Fit my phone'],['0.85','Smaller'],['1','Normal'],['1.15','Larger'],['1.3','Largest']];let ZSET='auto';try{ZSET=localStorage.getItem('bpfzoom')||'auto'}catch(e){}
 const zval=()=>ZSET=='auto'?Math.max(.85,Math.min(1,innerWidth/390)):(+ZSET||1);const applyZoom=()=>document.documentElement.style.setProperty('--bz',zval());applyZoom();addEventListener('resize',applyZoom);
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -727,8 +727,9 @@ function drawMap(){
  const end=p[n],gap=S.cont?0:Math.hypot(end.e,end.n);
  if(gap>0){s+=`<line x1="${X(end)}" y1="${Y(end)}" x2="${X(p[0])}" y2="${Y(p[0])}" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${X(end)}" cy="${Y(end)}" r="4" fill="#dc2626"/>`;
   if(gap*sc>12)s+=`<text x="${(X(end)+X(p[0]))/2+8}" y="${(Y(end)+Y(p[0]))/2}" font-size="12" font-weight="700" fill="#dc2626">gap ${gap<1?(gap*12).toFixed(2)+' in':gap.toFixed(2)+' ft'}</text>`}
- for(let i=0;i<n;i++){const a=p[i],b=p[i+1];if(S.calls[i][6]==='@'||Math.hypot(X(b)-X(a),Y(b)-Y(a))<40)continue;
-  s+=`<text x="${(X(a)+X(b))/2}" y="${(Y(a)+Y(b))/2}" font-size="11" fill="var(--soft)" text-anchor="middle" dy="-4">${D(S.calls[i][5])}${U()=='ft'?"'":U()=='pole'?' po':' ch'}</text>`}
+ for(let i=0;i<n;i++){const a=p[i],b=p[i+1];if(S.calls[i][6]==='@'||Math.hypot(X(b)-X(a),Y(b)-Y(a))<22)continue;
+  let ang=Math.atan2(Y(b)-Y(a),X(b)-X(a))*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;const mx=(X(a)+X(b))/2,my=(Y(a)+Y(b))/2;
+  s+=`<text x="${mx.toFixed(1)}" y="${my.toFixed(1)}" transform="rotate(${ang.toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)})" class="dl" font-size="12" text-anchor="middle" dy="-7">${D(S.calls[i][5])}${U()=='ft'?"'":U()=='pole'?' po':' ch'}</text>`}
  const UO=outDirs(p.slice(0,n).map(q=>({x:q.e,y:-q.n})));for(let i=0;i<n;i++){const q=p[i],x=X(q),y=Y(q),dx=UO[i].x,dy=-UO[i].y,L=1;
   s+=`<g data-p="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="14" fill="transparent"/><circle cx="${x}" cy="${y}" r="5" fill="var(--ink)"/>${LBL&&!(i>0&&S.calls[i-1]&&S.calls[i-1][6]==='@')?`<text x="${x+(OTH.length?-1:1)*dx/L*18}" y="${y-(OTH.length?-1:1)*dy/L*18+4}" font-size="13" font-weight="700" fill="${OTH.length?'var(--line-map)':'var(--ink)'}" text-anchor="middle">${name(i)}</text>`:''}</g>`}
  if(LBL)OTH.forEach(o=>{const uo=outDirs(o.pts.map(q=>({x:q.e,y:-q.n})));o.pts.forEach((q,j)=>{s+=`<text x="${(X(q)-uo[j].x*18).toFixed(1)}" y="${(Y(q)-uo[j].y*18+4).toFixed(1)}" font-size="13" font-weight="700" fill="${o.col}" text-anchor="middle" pointer-events="none">${name(j)}</text>`})})
