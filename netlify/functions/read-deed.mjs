@@ -1,7 +1,9 @@
 // Boundary Point Finder: reads deed photos or a deed PDF with Claude.
 // The key lives in Netlify as the environment variable ANTHROPIC_API_KEY.
 // READER_CODE (optional): only people who type this code can read photos.
-const READER_VERSION = 'Reader 4, Dec 21, 2026';
+const READER_VERSION = 'Reader 5, Dec 22, 2026';
+// The Claude model the reader uses. When Anthropic retires it, change this one line.
+const MODEL = 'claude-sonnet-5-5';
 // Closes a cut-off JSON answer so the part that was read is kept.
 const mend = (t) => {
   let st = [], inS = false, esc = false, lastSafe = -1, safeStack = [];
@@ -24,7 +26,17 @@ export default async (req) => {
   const json = (obj, status = 200) => new Response(JSON.stringify(obj), {status, headers: {'content-type': 'application/json', ...cors}});
   if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
   const code = process.env.READER_CODE || '';
-  if (req.method === 'GET') return json({ready: !!key, needsCode: !!code, version: READER_VERSION});
+  if (req.method === 'GET') {
+    // Ask Anthropic (free) whether the model still exists, so the owner is warned when it is retired.
+    let modelOk = null;
+    if (key) {
+      try {
+        const r = await fetch('https://api.anthropic.com/v1/models/' + MODEL, {headers: {'x-api-key': key, 'anthropic-version': '2023-06-01'}, signal: AbortSignal.timeout(5000)});
+        modelOk = r.status === 404 ? false : r.ok ? true : null;
+      } catch (e) {}
+    }
+    return json({ready: !!key, needsCode: !!code, version: READER_VERSION, model: MODEL, model_ok: modelOk});
+  }
   if (req.method !== 'POST') return json({error: 'method'}, 405);
   if (!key) return json({error: 'not_set_up'}, 503);
   let body;
@@ -45,7 +57,7 @@ export default async (req) => {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'},
-    body: JSON.stringify({model: 'claude-sonnet-5-5', max_tokens: 12000, messages: [{role: 'user', content}]})
+    body: JSON.stringify({model: MODEL, max_tokens: 12000, messages: [{role: 'user', content}]})
   });
   if (r.status === 429) return json({error: 'rate_limited'}, 429);
   if (!r.ok) return json({error: 'api', status: r.status}, 502);
