@@ -185,7 +185,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div id="toast" role="status" hidden></div>
 <script>
 {
-const VNUM='102',VERSION='Version 102, Dec 25, 2026';let READERV='';window.BPF_VNUM=VNUM;
+const VNUM='103',VERSION='Version 103, Dec 25, 2026';let READERV='';window.BPF_VNUM=VNUM;
 const ZOPT=[['auto','Fit my phone'],['0.85','Smaller'],['1','Normal'],['1.15','Larger'],['1.3','Largest']];let ZSET='auto';try{ZSET=localStorage.getItem('bpfzoom')||'auto'}catch(e){}
 const zval=()=>ZSET=='auto'?Math.max(.85,Math.min(1,innerWidth/390)):(+ZSET||1);const applyZoom=()=>document.documentElement.style.setProperty('--bz',zval());applyZoom();addEventListener('resize',applyZoom);
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
