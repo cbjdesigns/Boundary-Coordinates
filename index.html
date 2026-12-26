@@ -186,7 +186,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div id="toast" role="status" hidden></div>
 <script>
 {
-const VNUM='107',VERSION='Version 107, Dec 25, 2026';let READERV='';window.BPF_VNUM=VNUM;
+const VNUM='108',VERSION='Version 108, Dec 25, 2026';let READERV='';window.BPF_VNUM=VNUM;
 const ZOPT=[['auto','Fit my phone'],['0.85','Smaller'],['1','Normal'],['1.15','Larger'],['1.3','Largest']];let ZSET='auto';try{ZSET=localStorage.getItem('bpfzoom')||'auto'}catch(e){}
 const zval=()=>ZSET=='auto'?Math.max(.85,Math.min(1,innerWidth/390)):(+ZSET||1);const applyZoom=()=>document.documentElement.style.setProperty('--bz',zval());applyZoom();addEventListener('resize',applyZoom);
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -245,7 +245,7 @@ DB.seeded=DB.seeded||DB.list.map(p=>p.orig).filter(Boolean);
 DB.list.forEach(p=>{if(p.checks&&p.checks.length>1)p.checks.length=1});
 if(!DB.dec7){DB.list.forEach(p=>{if(p.dec==null||+p.dec==6)p.dec=7});DB.dec7=1}
 for(const k of ['plat260'])if(!DB.seeded.includes(k)){const n=structuredClone(ORIG[k]);n.added=n.opened=Date.now();DB.list.push(n);DB.seeded.push(k);DB.cur=DB.list.length-1}
-let S=DB.list[DB.cur]||DB.list[0];
+let S=DB.list[DB.cur]||DB.list[0];let BOOTME=true,BOOTT=Date.now();try{if(S&&S.calls&&S.calls.length)S.tab=3}catch(e){} /* app always opens on Headings at your location (Clyde Dec 25) */
 let UNDO=[],UREDO=[],UST=null,UCUR=null,UT=0,UBOX=null;
 const uKey=()=>JSON.stringify(S,(k,v)=>(k=='tab'||k=='opened'||k=='hto')?undefined:v);
 function uTrack(){if(typeof S==='undefined'||!S)return;const k=uKey();if(UCUR!==DB.cur||UST==null){UCUR=DB.cur;UST=k;UNDO=[];UREDO=[];UT=0;return}if(k===UST)return;UREDO=[];const now=Date.now(),ae=document.activeElement,box=ae&&(ae.tagName=='INPUT'||ae.tagName=='TEXTAREA')?(/^k(lat|lon)$/.test(ae.id||'')?'k':ae.dataset&&ae.dataset.c!=null?'c'+ae.dataset.c:ae):null,newStep=box?box!==UBOX:(UBOX?false:now-UT>1500);UBOX=box;if(newStep||!UNDO.length){UNDO.push({k:UST,tab:S.tab,oth:UOTH});if(UNDO.length>1000)UNDO.shift()}else if(UOTH&&UNDO.length){const L=UNDO[UNDO.length-1];L.oth=L.oth||{};for(const i in UOTH)if(!(i in L.oth))L.oth[i]=UOTH[i]}UT=now;UST=k;urSync()}
@@ -566,7 +566,9 @@ function drawHead(){const box=document.getElementById('hmap');if(!box)return;hSi
    const c=m._bpfB.getCenter(),sz=m.getSize(),pts=()=>ll.map(p=>m.latLngToContainerPoint(p));let z=Math.min(20,m.getZoom()+3);
    for(let t=0;t<80;t++){m.setView(c,z,{animate:false});const P=pts();if(P.every(q=>q.x>=PL&&q.x<=sz.x-PR&&q.y>=PT&&q.y<=sz.y-PB)||z<3)break;z-=0.1}
    const P=pts(),bx=(Math.min(...P.map(q=>q.x))+Math.max(...P.map(q=>q.x)))/2,by=(Math.min(...P.map(q=>q.y))+Math.max(...P.map(q=>q.y)))/2;m.panBy([bx-(PL+sz.x-PR)/2,by-(PT+sz.y-PB)/2],{animate:false})};{const df=hTo()==-1&&(HENTER||HDOTFIT)&&!HFAR;if(df){HNF=null;HMAN=null;m._fit()}else if(HVIEW&&HVIEW[2]===S){m.setView(HVIEW[0],HVIEW[1]);m._fz=1}else{m._fit();if(hTo()!=-1||HFAR)HNF=S}HENTER=false;HDOTFIT=false}{const mk=()=>{if(HFOL&&HSC&&HNF!==S&&m===HMAP)HMAN=S};box.addEventListener('wheel',mk,{passive:true});m.on('dblclick',mk)}
-  hCorn();m.on('zoomend',()=>{if(!PINCH)hCorn()});m.on('zoomend',()=>{if(!PINCH)hMe()});m._hCorn=hCorn;hFit();hUpd()}).catch(()=>{box.innerHTML='<p style="color:#fff;padding:20px;text-align:center">Couldn\'t load the map. Check your internet connection and try again.</p>'})}
+  hCorn();m.on('zoomend',()=>{if(!PINCH)hCorn()});m.on('zoomend',()=>{if(!PINCH)hMe()});m._hCorn=hCorn;hFit();hUpd();bootMe()}).catch(()=>{box.innerHTML='<p style="color:#fff;padding:20px;text-align:center">Couldn\'t load the map. Check your internet connection and try again.</p>'})}
+function bootFit(late){if(!HMAP||!HME)return;if(!late){setTimeout(()=>bootFit(1),400);return}if(S.tab!=3)return;try{hSize();HMAP.invalidateSize()}catch(x){}let bb;if(DLIM!==Infinity){const r=DLIM*1609.344,dLa=r/111320,dLo=r/(111320*Math.cos(HME.lat*Math.PI/180));bb=L.latLngBounds([HME.lat-dLa,HME.lon-dLo],[HME.lat+dLa,HME.lon+dLo])}else{bb=L.latLngBounds([HME.lat,HME.lon],[HME.lat,HME.lon]);if(HMAP._bpfB)bb.extend(HMAP._bpfB)}HNF=S;HMAN=null;const M=HMAP,fit=()=>{if(M!==HMAP||HMAN===S){BOOTME=false;return}M.fitBounds(bb,{paddingTopLeft:[20,60],paddingBottomRight:[20,120],animate:false});hMe()};fit();const t0=Date.now(),rs=()=>{if(Date.now()-t0>15000){M.off('resize',rs);return}fit()};M.on('resize',rs);M.once('dragstart',()=>M.off('resize',rs))}
+function bootMe(){if(!BOOTME||!HMAP)return;if(S.tab!=3||Date.now()-BOOTT>20000){BOOTME=false;return}HMAP.once('dragstart',()=>{BOOTME=false});if(HME){bootFit();return}if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(q=>{if(!HME)HME={lat:q.coords.latitude,lon:q.coords.longitude,acc:q.coords.accuracy};if(S.tab==3&&HMAP){HFAR=hFarCalc();hFarUI();bootFit()}},()=>{},{enableHighAccuracy:true,timeout:20000,maximumAge:60000})}
 function hMe(){if(!HMAP)return;if(HMAP._me){HMAP._me.remove();HMAP._me=null}if(!HME)return;const g=HMAP._me=L.layerGroup().addTo(HMAP);
  if(!HMAP.getPane('hwalk')){const wp=HMAP.createPane('hwalk',HMAP._rotatePane||undefined);wp.style.zIndex=640;wp.style.pointerEvents='none';const lp=HMAP.createPane('hwalkl',HMAP._norotatePane||undefined);lp.style.zIndex=650;lp.style.pointerEvents='none'}
  {const q=hTgt();if(q&&HSC){const o={pane:'hwalk',interactive:false};L.polyline([[HME.lat,HME.lon],[q.lat,q.lon]],{...o,color:'#000',weight:11,opacity:.85,lineCap:'round'}).addTo(g);L.polyline([[HME.lat,HME.lon],[q.lat,q.lon]],{...o,color:HSC,weight:5,opacity:1,dashArray:'12 12',lineCap:'round',className:'hflow'}).addTo(g);
