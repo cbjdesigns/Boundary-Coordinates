@@ -73,7 +73,7 @@ textarea{font:inherit;font-size:16px;width:100%;color:var(--ink);background:var(
 .seg button.on{background:var(--ink);color:var(--phone);font-weight:600}
 .ckopen{flex-wrap:wrap;row-gap:2px}
 .ckopen span:last-child{min-width:0;overflow-wrap:anywhere}
-@media(max-width:520px){body{padding-left:max(2px,env(safe-area-inset-left,0px));padding-right:max(2px,env(safe-area-inset-right,0px));padding-top:2px}.phone{border:0;border-radius:0;box-shadow:none;padding:4px 0 24px;min-height:0}.ckopen span:last-child{flex-basis:100%;padding-left:22px;font-size:13px;line-height:1.3}.checkbar .seg{margin:4px 0 2px;width:100%}.checkbar .seg button{flex:1}}
+@media(max-width:520px){body{padding-left:max(6px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px));padding-top:2px}.phone{border:0;border-radius:0;box-shadow:none;padding:4px 0 24px;min-height:0}.ckopen span:last-child{flex-basis:100%;padding-left:22px;font-size:13px;line-height:1.3}.checkbar .seg{margin:4px 0 2px;width:100%}.checkbar .seg button{flex:1}}
 .seg button:disabled{opacity:.4;cursor:default}
 .dot{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.3)}
 .dot.g{background:#16a34a}.dot.y{background:#eab308}.dot.r{background:#dc2626}
@@ -157,7 +157,7 @@ select,input,textarea{border-radius:10px}
 /* Text size picked in Settings, just for this program. Maps undo it so taps land in the right spot. */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .wrap{zoom:var(--bz,1)}
-.mapwrap{zoom:calc(1 / var(--bz,1))}#sat,#hmap,#dlmap{margin-left:-3px!important;margin-right:-3px!important;width:calc(100% + 6px)!important;border-left:0!important;border-right:0!important;border-radius:0!important;box-sizing:border-box}
+.mapwrap{zoom:calc(1 / var(--bz,1))}#sat,#hmap,#dlmap{margin-left:calc(-1px - max(6px,env(safe-area-inset-left,0px)))!important;margin-right:calc(-1px - max(6px,env(safe-area-inset-right,0px)))!important;width:calc(100% + 2px + max(6px,env(safe-area-inset-left,0px)) + max(6px,env(safe-area-inset-right,0px)))!important;border-left:0!important;border-right:0!important;border-radius:0!important;box-sizing:border-box}body.mapfull #sat,body.mapfull #hmap{border-bottom:0!important}
 
 /* V100 top line + bottom name */
 .mread{position:absolute;left:50%;transform:translateX(-50%);z-index:720;display:flex;align-items:center;gap:22px;background:rgba(0,0,0,.8);color:#fff;font:700 15px/1 system-ui,sans-serif;padding:6px 8px 6px 14px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 6px rgba(0,0,0,.5)}.mread .btn{min-height:30px!important;height:30px;padding:0 12px!important;font-size:14px!important;font-weight:600}.mread span{pointer-events:none}.mread.mdone{flex-direction:column;gap:8px;padding:8px 12px;border-radius:18px}.mread .mrow{display:flex;gap:22px}
@@ -189,7 +189,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div id="toast" role="status" hidden></div>
 <script>
 {
-const VNUM='178',VERSION='Version 178, Dec 29, 2026';let READERV='';window.BPF_VNUM=VNUM;
+const VNUM='179',VERSION='Version 179, Dec 29, 2026';let READERV='';window.BPF_VNUM=VNUM;
 const ZOPT=[['auto','Fit my phone'],['0.85','Smaller'],['1','Normal'],['1.15','Larger'],['1.3','Largest']];let ZSET='auto';try{localStorage.removeItem('bpfzoom')}catch(e){}
 const zval=()=>ZSET=='auto'?Math.max(.85,Math.min(1,innerWidth/390)):(+ZSET||1);const applyZoom=()=>document.documentElement.style.setProperty('--bz',zval());applyZoom();addEventListener('resize',applyZoom);
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -612,7 +612,7 @@ function checkMsg(j,p){return '';const c=chk(j),la=parseFloat(c.lat),lo=parseFlo
  if(!ok&&c.hide===c.lat+','+c.lon)return `<div style="margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:10px"><span>${name(c.pt)} is ${ft.toFixed(1)} ft off (left as is).</span><button class="btn" data-unhide="${j}" style="min-height:30px!important;font-size:13px!important;padding:0 12px!important">Show</button></div>`+clr;
  return `<div class="closure${ok?'':' bad'}" style="margin:0 0 8px"><b>${name(c.pt)} ${ok?'agrees':'is off'}.</b> Your GPS reading is ${ft.toFixed(1)} ft from where the deed puts ${name(c.pt)}.${!ok&&c.pt!=(S.known.pt||0)?`<div style="display:flex;gap:40px;margin-top:8px"><button class="btn" data-leave="${j}" style="flex:1;margin:0;min-height:36px!important;font-size:14px!important;font-weight:600">Leave it</button><button class="btn" data-turn="${j}" style="flex:1;margin:0;min-height:36px!important;font-size:14px!important;font-weight:600">Turn to fit ${name(c.pt)}</button></div>`:''}</div>`+clr}
 const ARW=`<svg width="24" height="24" viewBox="0 0 24 24" style="pointer-events:none;display:block;margin:auto;TRANS" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>`;
-function dirBtn(){const cw=S.calls.every((c,i)=>lineCW(i)),ccw=!cw&&S.calls.every((c,i)=>!lineCW(i));return `<button type="button" class="btn" id="hdir" aria-label="${cw?'Clockwise, blue. Tap for counterclockwise':ccw?'Counterclockwise, orange. Tap for clockwise':'Mixed. Tap for clockwise'}" style="padding:0!important;${cw?'background:#0a84ff!important;color:#fff!important;border-color:transparent!important':ccw?'background:#ff8800!important;color:#fff!important;border-color:transparent!important':''}">${ARW.replace('TRANS',ccw?'transform:scaleX(-1)':'')}</button>`}
+function dirBtn(){if(S.home||!S.calls.length)return `<button type="button" class="btn" id="hdir" aria-label="No property open" disabled style="padding:0!important;background:#d9dde1!important;color:#8a949c!important;border-color:#c4cad0!important;pointer-events:none">${ARW.replace('TRANS','')}</button>`;const cw=S.calls.every((c,i)=>lineCW(i)),ccw=!cw&&S.calls.every((c,i)=>!lineCW(i));return `<button type="button" class="btn" id="hdir" aria-label="${cw?'Clockwise, blue. Tap for counterclockwise':ccw?'Counterclockwise, orange. Tap for clockwise':'Mixed. Tap for clockwise'}" style="padding:0!important;${cw?'background:#0a84ff!important;color:#fff!important;border-color:transparent!important':ccw?'background:#ff8800!important;color:#fff!important;border-color:transparent!important':''}">${ARW.replace('TRANS',ccw?'transform:scaleX(-1)':'')}</button>`}
 function hPlBtn(){const lb='Tools';return `<button type="button" class="btn${HFM?' on':''}" id="hfence" aria-pressed="${!!HFM}" style="white-space:nowrap;padding:0 2px!important;font-size:14px!important;font-weight:600">${lb}</button>`}
 let HFM=null,HFCUR=null;
 function fSegs(p){const o=[];let c=[];(p||[]).forEach(q=>{c.push([+q[0],+q[1]]);if(q[4]){if(c.length>1)o.push(c);c=[]}});if(c.length>1)o.push(c);return o}
@@ -744,7 +744,7 @@ function hPt(t){if(t>=1000){const q=hPosts()[t-1000];return q?{lat:q[0],lon:q[1]
 function hName(t){if(t>=1000){const x=hPL()[t-1000];return x?x.nm:'Post '+(t-999)}return name(t)}
 function hTo(){const n=S.calls.length;let t=S.hto==null?-2:+S.hto;if(t==-1&&!S.hdot)t=-2;if(t<-2)t=-2;if(t>=1000){if(t-1000>=hPosts().length)t=-2}else if(t>=n)t=-2;return t}
 function hHead(i){let z=az(S.calls[i]);if(S.rev[i])z=(z+180)%360;return z}
-function hSize(){const box=document.getElementById('hmap');if(!box)return;const t=box.getBoundingClientRect().top+scrollY;box.style.height=Math.max(300,Math.round(innerHeight-t-2))+'px'}
+function hSize(){const box=document.getElementById('hmap');if(!box)return;const t=box.getBoundingClientRect().top+scrollY;box.style.height=Math.max(300,Math.ceil(innerHeight-t))+'px'}
 addEventListener('resize',()=>{if(HMAP&&document.getElementById('hmap')){hSize();HMAP.invalidateSize()}});
 function drawHead(){const box=document.getElementById('hmap');if(!box)return;hSize();
  if(HMAP){HVIEW=HREFIT?null:HMAP._bpfS===S?[HMAP.getCenter(),HMAP.getZoom(),S]:HVIEW;HREFIT=false;try{HMAP.stop();if(HMAP._animatingZoom)HMAP._onZoomTransitionEnd()}catch(x){}HMAP.off();try{HMAP.remove()}catch(x){}HMAP=null}
@@ -1053,7 +1053,7 @@ function pHook(){const m=SATMAP;if(!m||!PV)return;const box=m.getContainer();box
  const up=e=>{if(!g)return;const d=g.d;g=null;if(ghost){ghost.remove();ghost=null}if(Math.abs(d)>0.001)pTurn(d)};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up)}
 function pEnd(keep){if(!PV)return;const st=PV;PV=null;if(!keep){S=DB.list[DB.cur]=JSON.parse(st.s);for(const i in st.oth)DB.list[i]=JSON.parse(st.oth[i]);UNDO.length=Math.min(UNDO.length,st.len);UST=uKey();UT=0;try{localStorage.setItem('bpf2',JSON.stringify(DB))}catch(x){}}pBan();const v=SATMAP?[SATMAP.getCenter(),SATMAP.getZoom()]:null;SATKEEP=v;render();if(v&&SATMAP)SATMAP.setView(v[0],v[1],{animate:false})}
 function pTap(lat,lon){const i=PIVOT;PIVOT=null;const p=solve(),K=p[Math.min(S.known.pt||0,S.calls.length-1)],q=p[i],R=Math.PI/180;const dn=(lat-S.known.lat)*R*6367000,de=(lon-S.known.lon)*R*6388000*Math.cos(S.known.lat*R);if(Math.hypot(dn,de)<0.5){toast('That is right on the anchor point. Tap farther out.',1);PIVOT=i;return}let dl=(Math.atan2(de,dn)-Math.atan2(q.e-K.e,q.n-K.n))/R;dl=((dl+540)%360)-180;PIVUNDO=+S.rot||0;S.rot=Math.round(((+S.rot||0)+dl)*10000)/10000;mvGroup(dl,0,0);save();const v=SATMAP?[SATMAP.getCenter(),SATMAP.getZoom()]:null;SATKEEP=v;render();if(v&&SATMAP)SATMAP.setView(v[0],v[1],{animate:false});pBan(`Turned ${dl>0?'+':''}${dl.toFixed(2)}°. ${name(i)} now points where you tapped.`+pRow(`<button type="button" class="btn" id="pvUndo" style="flex:1;min-height:36px!important;font-size:14px!important;font-weight:600">Undo</button>`,`<button type="button" class="btn" id="pvX" style="flex:1;min-height:36px!important;font-size:14px!important;font-weight:600">OK</button>`))}
-function mSize(){const box=document.getElementById('sat');if(!box)return;const t=box.getBoundingClientRect().top+scrollY;box.style.height=Math.max(300,Math.round(innerHeight-t-2))+'px'}
+function mSize(){const box=document.getElementById('sat');if(!box)return;const t=box.getBoundingClientRect().top+scrollY;box.style.height=Math.max(300,Math.ceil(innerHeight-t))+'px'}
 addEventListener('resize',()=>{if(SATMAP&&document.getElementById('sat')){mSize();SATMAP.invalidateSize()}});
 function drawSat(){const box=document.getElementById('sat');if(!box)return;mSize();if(PVSEL)setTimeout(pvselBan,0);
  if(SATMAP){SATMAP.remove();SATMAP=null}
