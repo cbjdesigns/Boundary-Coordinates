@@ -73,7 +73,7 @@ textarea{font:inherit;font-size:16px;width:100%;color:var(--ink);background:var(
 .seg button.on{background:var(--ink);color:var(--phone);font-weight:600}
 .ckopen{flex-wrap:wrap;row-gap:2px}
 .ckopen span:last-child{min-width:0;overflow-wrap:anywhere}
-@media(max-width:520px){body{padding-left:max(6px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px));padding-top:2px}.phone{border:0;border-radius:0;box-shadow:none;padding:4px 0 24px;min-height:0}.ckopen span:last-child{flex-basis:100%;padding-left:22px;font-size:13px;line-height:1.3}.checkbar .seg{margin:4px 0 2px;width:100%}.checkbar .seg button{flex:1}}
+@media(max-width:520px){body{padding-left:0;padding-right:0;padding-top:2px;background:var(--phone)!important}.phone{border-radius:0!important;padding-left:max(6px,env(safe-area-inset-left,0px))!important;padding-right:max(6px,env(safe-area-inset-right,0px))!important}.phone{border:0;border-radius:0;box-shadow:none;padding:4px 0 24px;min-height:0}.ckopen span:last-child{flex-basis:100%;padding-left:22px;font-size:13px;line-height:1.3}.checkbar .seg{margin:4px 0 2px;width:100%}.checkbar .seg button{flex:1}}
 .seg button:disabled{opacity:.4;cursor:default}
 .dot{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.3)}
 .dot.g{background:#16a34a}.dot.y{background:#eab308}.dot.r{background:#dc2626}
@@ -189,7 +189,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div id="toast" role="status" hidden></div>
 <script>
 {
-const VNUM='179',VERSION='Version 179, Dec 29, 2026';let READERV='';window.BPF_VNUM=VNUM;
+const VNUM='180',VERSION='Version 180, Dec 29, 2026';let READERV='';window.BPF_VNUM=VNUM;
 const ZOPT=[['auto','Fit my phone'],['0.85','Smaller'],['1','Normal'],['1.15','Larger'],['1.3','Largest']];let ZSET='auto';try{localStorage.removeItem('bpfzoom')}catch(e){}
 const zval=()=>ZSET=='auto'?Math.max(.85,Math.min(1,innerWidth/390)):(+ZSET||1);const applyZoom=()=>document.documentElement.style.setProperty('--bz',zval());applyZoom();addEventListener('resize',applyZoom);
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
