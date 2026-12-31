@@ -30,10 +30,21 @@ export default async (req) => {
   const g = clean(b.g, 40), id = clean(b.id, 24);
   if (g.length < 4 || id.length < 6) return json({error: 'bad_request'}, 400);
   const key = g + '/' + id;
-  if (b.del) { await store.delete(key); return json({ok: true}); }
+  const name = String(b.name || 'Partner').replace(/[<>&"]/g, '').trim().slice(0, 24) || 'Partner';
+  if (b.del || b.stop) {
+    await store.delete(key);
+    // Stop ends sharing for everyone using this share word.
+    if (b.stop) await store.setJSON(g + '/zzstop', {id: 'zzstop', stop: true, by: name, t: Date.now()});
+    return json({ok: true});
+  }
+  if (b.here) {
+    // Joined but no dot yet: lets the other phone show this person's name.
+    const old = await store.get(key, {type: 'json'});
+    if (!old || old.lat == null) await store.setJSON(key, {id, name, here: true, t: Date.now()});
+    return json({ok: true});
+  }
   const lat = +b.lat, lon = +b.lon;
   if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return json({error: 'bad_spot'}, 400);
-  const name = String(b.name || 'Partner').replace(/[<>&"]/g, '').trim().slice(0, 24) || 'Partner';
   await store.setJSON(key, {id, name, lat: +lat.toFixed(7), lon: +lon.toFixed(7), t: Date.now()});
   return json({ok: true});
 };
